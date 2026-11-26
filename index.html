@@ -504,6 +504,21 @@ body.bossfight #toast div{font-size:.72rem;padding:4px 10px}
  #menu:has(#bNet) .ukm{width:clamp(150px,21vh,250px)}
 }
 </style>
+<style id="vkbcss">
+#vkb{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(3,10,30,.72)}
+#vkb.hidden{display:none}
+.vkbCard{width:100%;max-width:780px;padding:16px;text-align:center;background:linear-gradient(#153b7c,#0a1d52);border:3px solid #38d6ff;border-radius:22px;box-shadow:0 14px 44px rgba(0,0,0,.55)}
+.vkbT{font-family:var(--fd);font-size:1.45rem;color:#ffd23f;margin-bottom:8px}
+.vkbV{min-height:54px;display:flex;align-items:center;justify-content:center;gap:2px;margin-bottom:12px;font:800 1.6rem var(--fb);color:#fff;background:#06204a;border:2px solid #38d6ff;border-radius:14px}
+.vkbV span{opacity:.45}.vkbV i{width:3px;height:1.3em;background:#ffd23f;animation:vkbBlink 1s steps(1) infinite}
+@keyframes vkbBlink{50%{opacity:0}}
+.vkbR{display:flex;justify-content:center;gap:6px;margin:6px 0}
+.vkbK{min-width:54px;height:50px;padding:0 6px;border-radius:12px;border:2px solid rgba(56,214,255,.4);background:rgba(255,255,255,.1);color:#fff;font:800 1.15rem var(--fb);cursor:pointer;transition:transform .08s}
+.vkbK.wide{min-width:150px;font-size:1rem}
+.vkbK.on{background:#ffd23f;color:#3a2300;border-color:#fff;box-shadow:0 0 16px rgba(255,210,63,.7);transform:scale(1.07)}
+.vkbH{margin-top:10px;font-size:.84rem;font-weight:700;color:#9fd6ff}
+@media (max-width:620px){.vkbK{min-width:28px;height:42px;font-size:.95rem;padding:0 2px}.vkbK.wide{min-width:88px;font-size:.85rem}.vkbR{gap:4px}}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -530,6 +545,7 @@ body.bossfight #toast div{font-size:.72rem;padding:4px 10px}
    <div class="count" id="countRow"><span id="cntLbl" data-i="cntLbl"></span> <button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
    <div id="nameChip" class="hidden"></div>
    <div class="names" id="names"></div>
+   <button id="vkbBtn" type="button" class="btn grey hidden" style="width:100%;margin:0 0 8px"></button>
    <button id="bStart" class="btn green" style="width:100%"></button>
    <button id="bNameBack" class="btn grey hidden" style="width:100%;margin-top:8px;text-align:center"></button>
   </div>
@@ -6555,6 +6571,61 @@ const LB=(()=>{
  function open(){render();}
  return{open,recordAll,rankText,_load:load};
 })();
+/* ============================================================
+   PAPAN KEKUNCI SKRIN: taip nama dengan controller (atau tetikus/sentuhan)
+   ============================================================ */
+const VKB=(()=>{
+ const ROWS=['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM',['SP','DEL','OK']],MAXL=12;
+ let el=null,inp=null,r=1,c=0,val='';
+ const keysOf=ri=>typeof ROWS[ri]==='string'?ROWS[ri].split(''):ROWS[ri];
+ function padActive(){try{return Array.from(navigator.getGamepads?navigator.getGamepads():[]).some(g=>g&&g.connected);}catch(e){return false;}}
+ const fmt=s=>s.replace(/\s+/g,' ').replace(/^ /,'').split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1).toLowerCase():w).join(' ');
+ const lab=k=>k==='SP'?tr('␣ Ruang','␣ Space'):k==='DEL'?tr('⌫ Padam','⌫ Delete'):k==='OK'?tr('✔ Siap','✔ Done'):k;
+ function render(){
+  el.innerHTML=`<div class="vkbCard" role="dialog" aria-label="${tr('Papan kekunci skrin','On-screen keyboard')}"><div class="vkbT">🎮 ${tr('Taip nama anda','Type your name')}</div>
+   <div class="vkbV">${val?esc(val):`<span>${tr('Nama…','Name…')}</span>`}<i></i></div>
+   ${ROWS.map((row,ri)=>`<div class="vkbR">${keysOf(ri).map((k,ci)=>`<button type="button" class="vkbK${k.length>1?' wide':''}${ri===r&&ci===c?' on':''}" data-r="${ri}" data-c="${ci}">${lab(k)}</button>`).join('')}</div>`).join('')}
+   <div class="vkbH">${tr('D-pad / stick: pilih · ✕: taip · ◯: padam · △: ruang · OPTIONS: siap','D-pad / stick: move · ✕: type · ◯: delete · △: space · OPTIONS: done')}</div></div>`;
+  el.querySelectorAll('.vkbK').forEach(b=>b.onclick=()=>{r=+b.dataset.r;c=+b.dataset.c;press();});
+ }
+ function key(k){
+  if(k==='OK'){done();return;}
+  if(k==='SP'){if(val&&!val.endsWith(' ')&&val.length<MAXL)val+=' ';}
+  else if(k==='DEL')val=val.slice(0,-1);
+  else if(val.length<MAXL)val=fmt(val+k);
+  try{sfx('bump');}catch(e){}
+  render();
+ }
+ function press(){key(keysOf(r)[c]);}
+ function move(dx,dy){
+  if(dy){r=(r+dy+ROWS.length)%ROWS.length;c=Math.min(c,keysOf(r).length-1);}
+  if(dx){const n=keysOf(r).length;c=(c+dx+n)%n;}
+  render();
+ }
+ function onKey(e){
+  if(!isOpen())return;const k=e.key;
+  if(/^[a-zA-Z0-9]$/.test(k))key(k.toUpperCase());
+  else if(k===' ')key('SP');else if(k==='Backspace')key('DEL');else if(k==='Enter')done();else if(k==='Escape')close();
+  else if(k==='ArrowLeft')move(-1,0);else if(k==='ArrowRight')move(1,0);else if(k==='ArrowUp')move(0,-1);else if(k==='ArrowDown')move(0,1);
+  else return;
+  e.preventDefault();e.stopImmediatePropagation();
+ }
+ function open(input){
+  if(!input)return;inp=input;val=fmt(String(input.value||'').slice(0,MAXL));r=1;c=0;
+  if(!el){el=document.createElement('div');el.id='vkb';document.body.appendChild(el);window.addEventListener('keydown',onKey,true);el.addEventListener('click',e=>{if(e.target===el)done();});}
+  el.classList.remove('hidden');render();
+  try{if(document.activeElement)document.activeElement.blur();}catch(e){}
+ }
+ function close(){if(el)el.classList.add('hidden');}
+ function done(){
+  if(inp){inp.value=val.trim();inp.dispatchEvent(new Event('input'));}
+  close();const b=$('bStart');if(b){try{b.focus();}catch(e){}}
+ }
+ const isOpen=()=>!!el&&!el.classList.contains('hidden');
+ return{open,close,isOpen,move,press,back:()=>key('DEL'),space:()=>key('SP'),done,padActive};
+})();
+window.VKB=VKB;
+addEventListener('gamepadconnected',()=>{try{const st=$('setup');if(st&&st.dataset.mode==='name'&&!st.classList.contains('hidden')&&!$('menu').classList.contains('hidden'))$('vkbBtn').classList.remove('hidden');}catch(e){}});
 const I18N={
  tag:['Lindungi Diri. Urus Risiko. Capai Masa Depan.','Protect Yourself. Manage Risk. Reach Your Future.'],
  bSingle:['Main Permainan','Play Game'],
@@ -6577,6 +6648,8 @@ function applyLang(){
  $('bCont').textContent=tr('Sambung Permainan','Continue Game');
  $('bDash').title='Dashboard (C)';$('bPause').title=tr('Jeda (Esc)','Pause (Esc)');$('bHow2').title=tr('Cara Bermain','How to Play');
  buildNames();
+ {const st=$('setup');if(st&&!st.classList.contains('hidden')){if(st.dataset.mode==='name'&&CS.picks[CS.pi]){showNameStep.quiet=true;try{showNameStep(CS.pi);}finally{showNameStep.quiet=false;}}else updateStartLabel();}}
+ if(CS.active&&!CS.loading&&CSEL){$('csHead').textContent=tr('Pilih Watak Pengembara Anda','Choose Your Explorer');$('csBack').textContent='‹ '+tr('Kembali','Back');csWhoUpdate();csUI();}
  {const r=$('sdgRow');if(r)r.innerHTML=sdgImgs(SDG_ALL,'sdgM')+`<span class="sdgCap">${tr('Menyokong Matlamat Pembangunan Mampan (SDG)','Supporting the Sustainable Development Goals (SDGs)')}</span>`;}
 }
 function setLang(l){
@@ -6687,7 +6760,8 @@ function buildNames(){
  $('names').innerHTML=Array.from({length:4},(_,i)=>`<div class="hidden"><label>${tr('Nama Anda','Your Name')}</label><div class="nrow"><img class="pf" alt="" style="border-color:${COLORS[i]}"><input maxlength="12" value="" placeholder="${tr('Taip nama anda…','Type your name…')}" autocomplete="off" style="border-color:${COLORS[i]}"></div></div>`).join('');
  document.querySelectorAll('#names input').forEach((e,i)=>{if(old[i]!==undefined)e.value=old[i];
   e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('bStart').click();}});
-  e.addEventListener('input',()=>{e.classList.remove('bad');const x=$('nameErr');if(x)x.remove();});});
+  e.addEventListener('input',()=>{e.classList.remove('bad');const x=$('nameErr');if(x)x.remove();});
+  e.addEventListener('click',()=>{if(VKB.padActive())VKB.open(e);});});
  document.querySelectorAll('#countRow button').forEach(b=>b.classList.toggle('sel',+b.dataset.n===menuCount));
  $('countRow').classList.toggle('hidden',menuCount===1);
 }
@@ -6869,8 +6943,11 @@ function showNameStep(pi){
  $('nameChip').textContent='🧍 '+tr('Watak','Character')+': '+ch.name;$('nameChip').classList.remove('hidden');
  $('bNameBack').textContent='‹ '+tr('Tukar Watak','Change Character');$('bNameBack').classList.toggle('hidden',!CSEL);
  updateStartLabel();
+ {const vb=$('vkbBtn'),pad=VKB.padActive();vb.textContent='🎮 '+tr('Taip nama dengan controller','Type name with controller');vb.classList.toggle('hidden',!pad);vb.onclick=()=>VKB.open(_in);
+  if(pad&&!showNameStep.quiet)setTimeout(()=>{if($('setup').dataset.mode==='name'&&!$('menu').classList.contains('hidden'))VKB.open(_in);},150);}
 }
 function exitToMenu(){
+ {const vb=$('vkbBtn');if(vb)vb.classList.add('hidden');}VKB.close();
  $('menu').classList.remove('hidden','nstep');$('nameChip').classList.add('hidden');$('bNameBack').classList.add('hidden');
  const st=$('setup');
  if(menuCount===1)st.classList.add('hidden');
@@ -7978,10 +8055,11 @@ window.PRQCert=PRQCert;
   const dx=vx*dt*1.1,dy=vy*dt*1.1;
   try{sc.scrollBy({left:dx,top:dy,behavior:'instant'});}catch(_){sc.scrollTop+=dy;sc.scrollLeft+=dx;}
  }
+ function prefBtn(bs){return bs.find(b=>b.matches('.btn:not(.grey),.es-b,.opt,.cbtn,.pick'))||bs.find(b=>!b.closest('#langPill'))||bs[0];}
  function moveFocus(c,d){
   const bs=buttonsIn(c);if(!bs.length)return;
   let i=bs.indexOf(document.activeElement);
-  if(i<0){bs[0].focus();return;}
+  if(i<0){prefBtn(bs).focus();return;}
   i=(i+d+bs.length)%bs.length;bs[i].focus();
   try{bs[i].scrollIntoView({block:'nearest'});}catch(_){}
  }
@@ -8016,6 +8094,13 @@ window.PRQCert=PRQCert;
    if(vx||vy)padScroll(cont,vx,vy,dtS);
   }
 
+  /* ---- Papan kekunci skrin (taip nama) ---- */
+  if(window.VKB&&VKB.isOpen()){
+   if(edge('left'))VKB.move(-1,0);else if(edge('right'))VKB.move(1,0);
+   if(edge('up'))VKB.move(0,-1);else if(edge('down'))VKB.move(0,1);
+   if(edge('x'))VKB.press();if(edge('o'))VKB.back();if(edge('tri'))VKB.space();if(edge('opt'))VKB.done();
+   Object.assign(prev,s);return;
+  }
   /* ---- Pemilihan watak ---- */
   if(csOn){
    if(edge('left')||edge('right')){try{csStep(s.left?-1:1);}catch(_){}}
@@ -8071,7 +8156,7 @@ window.PRQCert=PRQCert;
    else if(cont===$('modal')&&paused){const b=$('pgBack');if(b)b.click();}
    else if(cont===$('modal')){const b=$('bBack');if(b)b.click();}
   }
-  if(cont!==lastContainer){lastContainer=cont;const bs=buttonsIn(cont);if(bs.length&&!cont.contains(document.activeElement))bs[0].focus();}
+  if(cont!==lastContainer){lastContainer=cont;const bs=buttonsIn(cont);if(bs.length&&!cont.contains(document.activeElement))prefBtn(bs).focus();}
   Object.assign(prev,s);
  }
 

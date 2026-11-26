@@ -519,6 +519,13 @@ body.bossfight #toast div{font-size:.72rem;padding:4px 10px}
 .vkbH{margin-top:10px;font-size:.84rem;font-weight:700;color:#9fd6ff}
 @media (max-width:620px){.vkbK{min-width:28px;height:42px;font-size:.95rem;padding:0 2px}.vkbK.wide{min-width:88px;font-size:.85rem}.vkbR{gap:4px}}
 </style>
+<style id="rankcss">
+#tmBox{padding:4px 12px;font-size:.84rem;font-weight:800;white-space:nowrap;pointer-events:none}
+@media (max-width:820px){#tmBox{font-size:.7rem;padding:3px 8px}}
+.lbNm .lbSt{color:#ffe9a8}
+.lbSc{text-align:center;line-height:1.05}.lbSc small{display:block;font-family:var(--fb);font-size:.5em;font-weight:800;color:#cfe6ff}
+.lbHow{margin:6px 0 2px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.07);font-size:.78rem;line-height:1.4;text-align:left;color:#dbe8ff}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -563,7 +570,7 @@ body.bossfight #toast div{font-size:.72rem;padding:4px 10px}
 </div>
 
 <div id="hud" class="hidden">
- <div id="left"><div id="who"><div id="avatar"></div><div id="hearts"></div></div><div id="badge" class="panel"></div><div id="prog"><i></i></div><div id="strip" class="panel"></div><div id="tabBox" class="panel hidden"></div></div>
+ <div id="left"><div id="who"><div id="avatar"></div><div id="hearts"></div></div><div id="badge" class="panel"></div><div id="prog"><i></i></div><div id="strip" class="panel"></div><div id="tmBox" class="panel">⏱ 0:00</div><div id="tabBox" class="panel hidden"></div></div>
  <div id="right"><div id="coinBox" class="panel">0</div><button id="bDash" class="ib panel">&#128202;</button><button id="bHow2" class="ib panel">&#10067;</button><button id="bPause" class="ib panel">&#9208;</button></div>
  <div id="dash" class="panel hidden"></div>
  <div id="obj" class="panel"></div>
@@ -4736,6 +4743,7 @@ const rm=n=>(n<0?'-':'')+'RM'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const rms=n=>(n>0?'+':n<0?'-':'')+'RM'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmtT=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -5143,13 +5151,14 @@ try{Object.assign(S,JSON.parse(lsGet('prq_set')||'{}'));}catch(e){}
    Sederhana : semua dunia pada paras Dunia 1 (kelajuan bola bos sama setiap dunia)
    Sukar     : asal, semakin naik dunia semakin susah */
 const DIFFS={easy:['🟢 Mudah','🟢 Easy'],med:['🟡 Sederhana','🟡 Medium'],hard:['🔴 Sukar','🔴 Hard']};
-function diffK(){return DIFFS[S.diff]?S.diff:'med';}
+function diffK(){let d=S.diff;try{if(G.diffLock)d=G.diffLock;}catch(e){}return DIFFS[d]?d:'med';}
 function diffName(){return DIFFS[diffK()][LANG==='en'?1:0];}
 function dW(wi){return diffK()==='hard'?wi:0;}
 function dMul(){return diffK()==='easy'?.8:1;}
 function bossCfg(wi){const d=diffK(),w=dW(wi);if(d==='easy')return{dur:5,gap:1.9,v:4.8};return{dur:6+w*.8,gap:Math.max(.75,1.5-.1*w),v:6+w*.8};}
 function startHearts(){return diffK()==='easy'?4:3;}
 function diffDesc(){const d=diffK();return d==='easy'?tr('Musuh dan bola bos lebih perlahan, tempoh serangan bos lebih pendek, dan anda mula dengan 4 nyawa. Sama untuk semua dunia.','Enemies and boss balls are slower, boss attacks are shorter, and you start with 4 lives. The same in every world.'):d==='med'?tr('Kelajuan musuh dan bola bos sama di setiap dunia (paras Dunia 1).','Enemy and boss ball speed is the same in every world (World 1 level).'):tr('Asal: semakin tinggi dunia, semakin laju musuh dan bola bos.','Original: the higher the world, the faster the enemies and boss balls.');}
+function diffLockHtml(){return `<span class="small" style="font-weight:800;color:#ffd23f">🔒 ${diffName()} · ${tr('Dikunci sejak Dunia 1 bermula. Mulakan permainan baharu untuk menukar tahap.','Locked since World 1 started. Start a new game to change the difficulty.')}</span>`;}
 function diffSegHtml(id){return `<div class="seg diffSeg" id="${id}">${Object.keys(DIFFS).map(k=>`<button data-v="${k}" class="${k===diffK()?'on':''}">${DIFFS[k][LANG==='en'?1:0]}</button>`).join('')}</div>`;}
 function bindDiffSeg(id,after){const e=document.getElementById(id);if(!e)return;e.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.diff=b.dataset.v;lsSet('prq_set',JSON.stringify(S));e.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const dd=document.getElementById(id+'D');if(dd)dd.textContent=diffDesc();if(after)after();});}
 let LANG=S.lang==='en'?'en':'ms';
@@ -5188,8 +5197,8 @@ function needLabel(n){
  if(n.ids==='ALL')return tr(`sekurang-kurangnya ${n.n} instrumen`,`at least ${n.n} instruments`);
  const names=n.ids.map(k=>iname(k)).join(' / ');return(n.n>1?tr(`${n.n} daripada: `,`${n.n} of: `):'')+names;
 }
-function ser(p){return{idx:p.idx,name:p.name,char:p.char,cash:p.cash,sav:p.sav,inv:p.inv,prot:p.prot,risk:p.risk,coins:p.coins,owned:[...p.owned],cnt:p.cnt,log:p.log.slice(-40),hist:p.hist||[],stomps:p.stomps,flags:p.flags||{},prin:p.prin||{},tab:p.tab};}
-function saveGame(){if(window.NET&&NET.on)return;lsSet('prq_save_v1',JSON.stringify({fast:G.fast,world:G.world,seeds:G.seeds||{},players:G.players.map(ser)}));}
+function ser(p){return{idx:p.idx,name:p.name,char:p.char,cash:p.cash,sav:p.sav,inv:p.inv,prot:p.prot,risk:p.risk,coins:p.coins,owned:[...p.owned],cnt:p.cnt,log:p.log.slice(-40),hist:p.hist||[],stomps:p.stomps,flags:p.flags||{},prin:p.prin||{},tab:p.tab,playT:Math.round(p.playT||0)};}
+function saveGame(){if(window.NET&&NET.on)return;lsSet('prq_save_v1',JSON.stringify({fast:G.fast,world:G.world,seeds:G.seeds||{},diff:G.diffLock||null,players:G.players.map(ser)}));}
 function loadSave(){try{const s=JSON.parse(lsGet('prq_save_v1')||'null');if(s&&s.players&&s.players.length&&s.world>=0&&s.world<5)return s;}catch(e){}return null;}
 
 /* ============================================================
@@ -6188,7 +6197,8 @@ async function finishLevel(){
 let last=performance.now();
 function frame(now){
  requestAnimationFrame(frame);
- const dt=Math.min(0.05,(now-last)/1000);last=now;
+ const rdt=Math.min(0.25,Math.max(0,(now-last)/1000)),dt=Math.min(0.05,rdt);last=now;
+ if(R&&R.pl&&!R.done&&!G.paused&&(G.state==='play'||G.state==='cut'||G.state==='modal'))R.pl.playT=(R.pl.playT||0)+rdt;
  if(R&&G.state==='play'&&!G.paused){R.t+=dt;if(R.pending&&!R.busy){R.busy=true;const p=R.pending;runEvent(p).finally(()=>{if(R)R.busy=false;});}else{const n=2;for(let i=0;i<n&&G.state==='play'&&!R.pending;i++)stepPhysics(dt/n);}}
  updateCam(dt);animate(dt);try{bossTextTick();}catch(e){}try{MUS.update();}catch(e){}
  if(ok3D){SPK.update(dt);if(CS.active&&CSEL&&CSEL.scene){csUpdate(dt);renderer.render(CSEL.scene,CSEL.cam);}else renderer.render(scene,camera);}else render2D();
@@ -6279,7 +6289,7 @@ function render2D(){
 
 /* ---------- HUD ---------- */
 function toggleDash(){$('dash').classList.toggle('hidden');updateDash();}
-let _progLast=-1;function updateProgress(){const L=R.L;const v=Math.round(clamp(R.P.x/L.end*100,0,100)*4)/4;if(v===_progLast)return;_progLast=v;$('prog').firstElementChild.style.width=v+'%';}
+let _progLast=-1,_tmLast=-1;function updateProgress(){{const ts=Math.floor((R.pl&&R.pl.playT)||0);if(ts!==_tmLast){_tmLast=ts;const tb=$('tmBox');if(tb)tb.textContent='⏱ '+fmtT(ts);}}const L=R.L;const v=Math.round(clamp(R.P.x/L.end*100,0,100)*4)/4;if(v===_progLast)return;_progLast=v;$('prog').firstElementChild.style.width=v+'%';}
 function updateHUD(){
  if(!R)return;const pl=R.pl,s=score(pl);
  $('avatar').style.backgroundImage='url('+faceOf(pl.char)+')';$('avatar').style.borderColor=pl.color;$('obj').innerHTML='<b>'+tr('Objektif Utama','Main Objective')+'</b><span>'+wtxt(R.wi,'mission')+'</span>';
@@ -6348,13 +6358,14 @@ function setupRun(pl,wi){
  CAM.snap=true;CAM.cut=null;$('hud').classList.remove('hidden');$('dash').classList.add('hidden');updateHUD();
 }
 async function playLevel(pl,wi){
+ if(!G.diffLock)G.diffLock=diffK();
  clearInput();setupRun(pl,wi);G.state='intro';G.paused=false;
  const W=WORLDS[wi];
  openModal(`<div class="fbBox"><div style="font-size:2.4rem">${W.ico}</div><div class="endTitle" style="font-size:1.5rem">${tr('Dunia','World')} ${wi+1}: ${W.name}</div>
   <p style="margin:6px 0"><b style="color:${pl.color}">${tr('Giliran','Turn')}: ${esc(pl.name)}</b>${G.players.length>1?tr(' (serahkan peranti kepada pemain ini)',' (hand the device to this player)'):''}</p>
   <div class="fbText"><b>${tr('Misi','Mission')}:</b> ${wtxt(wi,'mission')}<br><b>${tr('Topik Bab 7','Chapter 7 topics')}:</b> ${wtxt(wi,'topics')}<br><b>${tr('Bos','Boss')}:</b> ${wtxt(wi,'boss')}</div>
   <div class="sdgIntro">${sdgImgs(W.sdg||[],'sdgS')}<div>${(W.sdg||[]).map(k=>`<b>SDG ${k}: ${sdgName(k)}</b> · ${tr(SDG[k].why[0],SDG[k].why[1])}`).join('<br>')}</div></div>
-  <p class="small" style="margin:-4px 0 8px">🎯 ${tr('Tahap kesukaran','Difficulty')}: <b>${diffName()}</b> · ${tr('boleh ditukar di Tetapan','can be changed in Settings')}</p>
+  <p class="small" style="margin:-4px 0 8px">🎯 ${tr('Tahap kesukaran','Difficulty')}: <b>${diffName()}</b> · 🔒 ${tr('dikunci untuk kelima-lima dunia','locked for all five worlds')}</p>
   <p class="small" style="margin:0 0 10px;text-align:left">${tr('Kutip syiling 🪙 dan perisai perlindungan 🛡️ (pecahkan blok <b>?</b> dari bawah), pijak risiko ungu dari atas, lalui pintu ⚠ untuk event, kalahkan bos di hujung dan sampai ke rumah tamat. Jatuh ke dalam jurang atau terkena bahaya = hilang nyawa. Tip: setiap instrumen baharu memberi perisai 🛡️ yang menyerap satu kemalangan; dari Dunia 3, elak gelombang risiko (kos sara hidup, inflasi, ketidakpastian) dan setiap bos bermula dengan serangan yang perlu dielak!','Collect coins 🪙 and protection shields 🛡️ (break <b>?</b> blocks from below), stomp purple risks from above, walk through ⚠ gates for events, defeat the boss at the end and reach the finish house. Falling into a pit or touching a hazard = lose a life. Tip: each new instrument gives a 🛡️ shield that absorbs one accident; from World 3, outrun the risk wave (cost of living, inflation, uncertainty), and every boss starts with attacks you must dodge!')}</p>
   <p class="small" style="margin:0 0 10px"><span class="kbd">←</span><span class="kbd">→</span> ${tr('bergerak','move')} · <span class="kbd">Space</span> ${tr('lompat','jump')} · <span class="kbd">C</span> dashboard · <span class="kbd">Esc</span> ${tr('jeda','pause')}</p>
   <div class="row2"><button class="btn green" id="inGo" style="min-width:160px">${tr('Mula!','Start!')}</button><button class="btn purple" id="inHow">${tr('❓ Cara Bermain','❓ How to Play')}</button></div></div>`);
@@ -6371,7 +6382,7 @@ function selectScreen(){
   const lb=G.players.slice().sort((a,b)=>score(b)-score(a)).map(p=>`<div><span class="dot" style="background:${p.color}"></span>${esc(p.name)}<span style="opacity:.7;font-size:.8rem">🛡️ ${p.owned.size} ${tr('instrumen','instruments')}</span><span class="sc">⭐ ${score(p)}</span></div>`).join('');
   openModal(`<div class="endTitle">${tr('🗺️ Pilih Dunia','🗺️ Choose a World')}</div><p class="small" style="margin:0 0 4px">${tr('Setiap dunia mewakili satu topik utama dalam Bab 7. Tamatkan dunia mengikut turutan.','Each world covers a main topic in Chapter 7. Complete the worlds in order.')}</p>
    <div class="worlds">${cards}</div><div class="lb">${lb}</div>
-   <div class="diffRow"><b>🎯 ${tr('Tahap Kesukaran','Difficulty')}</b>${diffSegHtml('wsDiff')}<span class="small" id="wsDiffD">${diffDesc()}</span></div>
+   <div class="diffRow"><b>🎯 ${tr('Tahap Kesukaran','Difficulty')}</b>${G.diffLock?diffLockHtml():diffSegHtml('wsDiff')+`<span class="small" id="wsDiffD">${diffDesc()}</span><span class="small" style="color:#ffd23f;font-weight:800">⚠️ ${tr('Pilih sekarang: tahap ini dikunci untuk kelima-lima dunia sebaik Dunia 1 bermula, dan mempengaruhi Mata Kedudukan di papan pendahulu.','Choose now: this level is locked for all five worlds once World 1 starts, and it affects your leaderboard Ranking Points.')}</span>`}</div>
    <div class="row2"><button class="btn green" id="wsGo">${tr('Mula Dunia','Start World')} ${G.world+1}</button><button class="btn purple" id="wsHow">${tr('❓ Cara Bermain','❓ How to Play')}</button><button class="btn gold" id="wsIlmu">📚 ${tr('Pusat Ilmu','Learning Centre')}</button><button class="btn grey" id="wsMenu">${tr('Menu Utama','Main Menu')}</button></div>`);
   $('modalCard').classList.add('wide');
   $('wsHow').onclick=()=>openHow();
@@ -6442,7 +6453,7 @@ function renderEnd(el,ranked){
      <div class="es-risk"><span class="es-l">📘 ${tr('Prinsip','Principles')}</span><span class="es-big dark" style="white-space:nowrap">${prinCount(p)}/${Object.keys(PRIN).length}</span></div>
     </div>
    </div>
-   <div class="es-great"><span class="es-cup">🏆</span><div><strong>${tier[0]}</strong><small>${tier[1]}</small></div><span class="es-score">⭐ ${s}</span></div>
+   <div class="es-great"><span class="es-cup">🏆</span><div><strong>${tier[0]}</strong><small>${tier[1]}</small></div><span class="es-score">⭐ ${s}<small style="display:block;font-size:.48em;line-height:1.25;white-space:nowrap">🏆 ${LB.ptsFor(p)} ${tr('mata','pts')} · ⏱ ${fmtT(p.playT)} · ${diffName()}</small></span></div>
   </div>
   <div class="es-btns">
    <button type="button" class="es-b blue" id="esMenu">🏠 ${tr('Kembali ke Menu','Back to Menu')}</button>
@@ -6505,7 +6516,7 @@ const LB=(()=>{
  if(sbBadKey)console.warn('PROTECTO: kunci Supabase rahsia (service_role/secret) TIDAK boleh diletak dalam game. Guna kunci anon/publishable.');
  if(SB)tab='global';
  function sbHeaders(){const h={apikey:SB.key};if(/^eyJ/.test(SB.key))h.Authorization='Bearer '+SB.key;return h;}
- function sbRow(e){return{entry_id:e.id,name:(String(e.n||'').trim()||'Pemain').slice(0,14),hero:e.c,score:e.s|0,ending:e.e,principles:e.p|0,instruments:e.i|0,difficulty:e.d,fast:!!e.f,mode:e.m};}
+ function sbRow(e){return{entry_id:e.id,name:(String(e.n||'').trim()||'Pemain').slice(0,14),hero:e.c,score:e.s|0,ending:e.e,principles:e.p|0,instruments:e.i|0,difficulty:e.d,fast:!!e.f,mode:e.m,play_seconds:(e.sec|0)>=30?Math.min(86400,e.sec|0):null,correct:e.ok|0,answered:Math.min(60,e.q|0)};}
  async function sbSend(e){const r=await fetch(SB.url+'/rest/v1/leaderboard',{method:'POST',headers:Object.assign(sbHeaders(),{'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify(sbRow(e))});if(!(r.ok||r.status===409))throw new Error('HTTP '+r.status);}
  const pend=()=>{try{const a=JSON.parse(lsGet(PKEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
  let flushing=null;
@@ -6514,16 +6525,18 @@ const LB=(()=>{
  async function sbFetch(){
   if(!SB){sbErr=sbBadKey?tr('Kunci Supabase yang diletak ialah kunci RAHSIA (service_role/secret) dan telah disekat. Guna kunci anon/publishable.','The Supabase key provided is a SECRET key (service_role/secret) and was blocked. Use the anon/publishable key.'):tr('Papan pendahulu global belum disambungkan ke Supabase.','The global leaderboard is not connected to Supabase yet.');return null;}
   try{await sbFlush();
-   let u=SB.url+'/rest/v1/leaderboard?select=entry_id,name,hero,score,ending,principles,instruments,difficulty,fast,mode,created_at&order=score.desc,principles.desc,created_at.asc&limit=10';
+   let u=SB.url+'/rest/v1/leaderboard?select=entry_id,name,hero,score,ending,principles,instruments,difficulty,fast,mode,created_at,play_seconds,correct,answered,points&order=points.desc.nullslast,play_seconds.asc.nullslast,created_at.asc&limit=10';
    if(filt==='fast')u+='&fast=eq.true';else if(filt==='full')u+='&fast=eq.false';
    const r=await fetch(u,{headers:sbHeaders(),cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
    const j=await r.json();sbErr='';
-   return (Array.isArray(j)?j:[]).map(x=>({id:x.entry_id,n:x.name,c:x.hero,s:x.score,e:x.ending,p:x.principles,i:x.instruments,d:x.difficulty,f:x.fast?1:0,m:x.mode,t:Date.parse(x.created_at)||Date.now()}));}
+   return (Array.isArray(j)?j:[]).map(x=>({id:x.entry_id,n:x.name,c:x.hero,s:x.score,e:x.ending,p:x.principles,i:x.instruments,d:x.difficulty,f:x.fast?1:0,m:x.mode,t:Date.parse(x.created_at)||Date.now(),sec:x.play_seconds||0,ok:x.correct||0,q:x.answered||0,pts:typeof x.points==='number'?x.points:undefined}));}
   catch(e){sbErr=tr('Tidak dapat memuatkan papan pendahulu global (','Could not load the global leaderboard (')+(e&&e.message||e)+tr('). Semak sambungan internet.','). Check your internet connection.');return null;}
  }
  if(SB)setTimeout(()=>{sbFlush();},3000);
  const load=()=>{try{const a=JSON.parse(lsGet(KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
- const sortL=a=>a.sort((x,y)=>((y.s|0)-(x.s|0))||((y.p|0)-(x.p|0))||((x.t||0)-(y.t||0)));
+ function ptsOf(e){const s=e.s|0,acc=(e.q|0)>0?20*(e.ok|0)/e.q:0,lo=e.f?480:1200,hi=e.f?1800:4500,tb=(e.sec|0)>0?Math.max(0,Math.min(30,30*(hi-e.sec)/(hi-lo))):0,m=e.d==='hard'?1.3:e.d==='med'?1.15:1;return Math.round((s+acc+tb)*m);}
+ const pv=e=>typeof e.pts==='number'?e.pts:ptsOf(e);
+ const sortL=a=>a.sort((x,y)=>(pv(y)-pv(x))||((x.sec||1e9)-(y.sec||1e9))||((x.t||0)-(y.t||0)));
  const save=a=>lsSet(KEY,JSON.stringify(sortL(a).slice(0,MAX)));
  function base(){
   if(window.PRQ_PRESENTATION)return null;
@@ -6531,7 +6544,7 @@ const LB=(()=>{
   const sv=(lsGet('prq_net_srv')||'').trim();if(!sv)return null;
   return (/^https:/i.test(sv)?'https://':'http://')+sv.replace(/^(https?|wss?):\/\//i,'').replace(/\/.*$/,'');
  }
- function entryFor(p){const s=score(p);return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n:String(p.name||'').slice(0,14),c:p.char,s,e:ending(s).cls,p:prinCount(p),i:p.owned.size,d:diffK(),f:G.fast?1:0,m:(window.NET&&NET.on)?'online':(G.players.length>1?'local':'solo'),t:Date.now()};}
+ function entryFor(p){const s=score(p);return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n:String(p.name||'').slice(0,14),c:p.char,s,e:ending(s).cls,p:prinCount(p),i:p.owned.size,d:diffK(),f:G.fast?1:0,m:(window.NET&&NET.on)?'online':(G.players.length>1?'local':'solo'),t:Date.now(),sec:Math.round(p.playT||0),ok:(p.cnt&&p.cnt.good)|0,q:p.cnt?((p.cnt.good|0)+(p.cnt.ok|0)+(p.cnt.bad|0)):0};}
  function post(e){const b=base();if(!b)return;try{fetch(b+'/api/leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)}).catch(()=>{});}catch(err){}}
  function recordAll(){const a=load();G.players.forEach((p,i)=>{const e=entryFor(p);a.push(e);last[i]=e.id;post(e);sbQueue(e);});save(a);}
  function rankText(i){const id=last[i];if(!id)return '';const k=sortL(load()).findIndex(e=>e.id===id);return k>=0?' (#'+(k+1)+')':'';}
@@ -6550,7 +6563,8 @@ const LB=(()=>{
   const md=['🥇','🥈','🥉'];
   return L.map((e,k)=>{const dt=new Date(e.t||Date.now());
    const tags=[(DN[e.d]||DN.med)[LANG==='en'?1:0],e.f?tr('Pantas','Fast'):tr('Penuh','Full'),e.m==='online'?'Online':e.m==='local'?'Multi':'Solo'].join(' · ');
-   return `<div class="lbRow${mine.has(e.id)?' me':''}"><span class="lbRk">${md[k]||'#'+(k+1)}</span><img class="lbAv" src="${faceOf(e.c)}" alt=""><span class="lbNm"><b>${esc(e.n||'?')}</b><small>${tags} · ${dt.getDate()}/${dt.getMonth()+1}/${dt.getFullYear()}</small></span><span class="lbTg ${ENDN[e.e]?e.e:'mod'}">${ENDN[e.e]||ENDN.mod} · 📘${e.p|0}/8</span><span class="lbSc">⭐ ${e.s|0}</span></div>`;}).join('');
+   const sec=e.sec|0,acc=(e.q|0)?`${e.ok|0}/${e.q}`:'–';
+   return `<div class="lbRow${mine.has(e.id)?' me':''}"><span class="lbRk">${md[k]||'#'+(k+1)}</span><img class="lbAv" src="${faceOf(e.c)}" alt=""><span class="lbNm"><b>${esc(e.n||'?')}</b><small>${tags} · ${dt.getDate()}/${dt.getMonth()+1}/${dt.getFullYear()}</small><small class="lbSt">⭐ ${e.s|0} · ⏱ ${sec?fmtT(sec):'–'} · ✅ ${acc} · 📘 ${e.p|0}/8</small></span><span class="lbTg ${ENDN[e.e]?e.e:'mod'}">${ENDN[e.e]||ENDN.mod}</span><span class="lbSc">🏆 ${pv(e)}<small>${tr('mata','pts')}</small></span></div>`;}).join('');
  }
  async function render(){
   const T=(k,l)=>`<button data-t="${k}" class="${tab===k?'on':''}">${l}</button>`;
@@ -6559,18 +6573,18 @@ const LB=(()=>{
    ${(()=>{const ts=[T('local','📱 '+tr('Peranti Ini','This Device'))];if(SB)ts.push(T('global','🌍 Global'));if(!window.PRQ_PRESENTATION)ts.push(T('srv','🏫 '+tr('Kelas (Server)','Class (Server)')));return ts.length>1?`<div class="seg lbSeg">${ts.join('')}</div>`:'';})()}
    <div class="seg lbSeg lbF">${F('all',tr('Semua','All'))}${F('full',tr('Mod Penuh','Full Mode'))}${F('fast',tr('Mod Pantas','Fast Mode'))}</div>
    <div id="lbBody" class="lbList">${tab==='local'?rows(sortL(load())):`<p class="small" style="margin:18px 0">⏳ ${tr('Memuatkan…','Loading…')}</p>`}</div>
-   <p class="small">${tr('Disusun ikut skor, kemudian prinsip dikuasai. 10 teratas dipaparkan.','Ranked by score, then principles mastered. Top 10 shown.')}</p>
+   <p class="small"></p><div class="lbHow">${tr('🏆 <b>Mata Kedudukan</b> = (Skor ⭐ + Ketepatan jawapan, maks 20 + Bonus masa, maks 30) × Kesukaran (Mudah ×1.0 · Sederhana ×1.15 · Sukar ×1.3). Bonus masa penuh jika tamat dalam 8 min (Mod Pantas) atau 20 min (Mod Penuh). Seri: masa lebih pantas menang. 10 teratas dipaparkan.','🏆 <b>Ranking Points</b> = (Score ⭐ + Answer accuracy, up to 20 + Time bonus, up to 30) × Difficulty (Easy ×1.0 · Medium ×1.15 · Hard ×1.3). Full time bonus for finishing within 8 min (Fast Mode) or 20 min (Full Mode). Ties: faster time wins. Top 10 shown.')}</div><p class="small" style="display:none"></p>
    <div class="row2">${tab==='local'?`<button class="btn grey" id="lbClr">${tr('Padam Rekod Peranti','Clear Device Records')}</button>`:`<button class="btn blue" id="lbRef">🔄 ${tr('Muat Semula','Refresh')}</button>`}<button class="btn green" id="bBack">${tr('Tutup','Close')}</button></div>`);
   $('modalCard').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
   $('modalCard').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;render();});
   if($('lbClr'))$('lbClr').onclick=()=>{let y=true;try{y=confirm(tr('Padam semua rekod papan pendahulu pada peranti ini?','Delete all leaderboard records on this device?'));}catch(e){}if(y){lsDel(KEY);last={};render();}};
   if($('lbRef'))$('lbRef').onclick=()=>render();
   $('bBack').onclick=closeModal;
-  if(tab==='global'){const want=tab,list=await sbFetch();const el=$('lbBody');if(!el||tab!==want)return;el.innerHTML=list?rows(list):`<p class="small" style="margin:18px 0;color:#ffb4b4">${esc(sbErr)}</p>`;}
+  if(tab==='global'){const want=tab,list=await sbFetch();const el=$('lbBody');if(!el||tab!==want)return;el.innerHTML=list?rows(sortL(list)):`<p class="small" style="margin:18px 0;color:#ffb4b4">${esc(sbErr)}</p>`;}
   if(tab==='srv'){const want=tab,list=await fetchSrv();const el=$('lbBody');if(!el||tab!==want)return;el.innerHTML=list?rows(sortL(list)):`<p class="small" style="margin:18px 0;color:#ffb4b4">${esc(srvErr)}</p>`;}
  }
  function open(){render();}
- return{open,recordAll,rankText,_load:load};
+ return{open,recordAll,rankText,_load:load,ptsOf,ptsFor:p=>ptsOf(entryFor(p))};
 })();
 /* ============================================================
    PAPAN KEKUNCI SKRIN: taip nama dengan controller (atau tetikus/sentuhan)
@@ -6867,7 +6881,7 @@ function openSettings(tab){
  const seg=(id,o,cur)=>`<div class="seg" id="${id}">${o.map(([v,l])=>`<button data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')}</div>`;
  const tog=(id,on,l)=>`<div class="trow"><span>${l}</span><button class="tg ${on?'on':''}" id="${id}"><i></i></button></div>`;
  let h='';
- if(tab==='gen')h=`<h4>🎯 ${tr('Tahap Kesukaran','Difficulty')}</h4>${diffSegHtml('sgDiff')}<p class="small" id="sgDiffD">${diffDesc()}</p><h4>${tr('Umum','General')}</h4>${tog('tgFast',G.fast,tr('Mod Pantas (level lebih pendek)','Fast Mode (shorter levels)'))}<button class="btn orange" id="stDel" style="margin-top:8px">${tr('Padam simpanan permainan','Delete saved game')}</button><p class="small">${tr('Mod Pantas: level lebih pendek (kurang halangan dan satu event dilangkau setiap dunia), sesuai untuk demonstrasi di kelas. Tetapan ini disimpan.','Fast Mode: shorter levels (fewer obstacles and one event skipped per world), great for classroom demos. This setting is saved.')}</p>`;
+ if(tab==='gen')h=`<h4>🎯 ${tr('Tahap Kesukaran','Difficulty')}</h4>${G.diffLock?`<p>${diffLockHtml()}</p>`:diffSegHtml('sgDiff')+`<p class="small" id="sgDiffD">${diffDesc()}</p>`}<h4>${tr('Umum','General')}</h4>${tog('tgFast',G.fast,tr('Mod Pantas (level lebih pendek)','Fast Mode (shorter levels)'))}<button class="btn orange" id="stDel" style="margin-top:8px">${tr('Padam simpanan permainan','Delete saved game')}</button><p class="small">${tr('Mod Pantas: level lebih pendek (kurang halangan dan satu event dilangkau setiap dunia), sesuai untuk demonstrasi di kelas. Tetapan ini disimpan.','Fast Mode: shorter levels (fewer obstacles and one event skipped per world), great for classroom demos. This setting is saved.')}</p>`;
  if(tab==='gfx')h=`<h4>${tr('Kualiti Grafik','Graphics Quality')}</h4>${seg('sgGfx',[['low',tr('Rendah','Low')],['med',tr('Sederhana','Medium')],['high',tr('Tinggi','High')]],S.gfx||'high')}<p class="small">${tr('Rendah mematikan bayang dan menurunkan resolusi: sesuai untuk telefon lama.','Low turns off shadows and lowers resolution: good for older phones.')}</p>`;
  if(tab==='aud')h=`<h4>Audio</h4>${tog('tgSnd',S.sound,tr('Kesan bunyi','Sound effects'))}${tog('tgMus',S.music!==false,tr('Muzik latar','Background music'))}<h4 style="margin-top:10px">${tr('Kelantangan muzik','Music volume')}</h4>${seg('sgMv',[['0.3',tr('Rendah','Low')],['0.6',tr('Sederhana','Medium')],['1',tr('Tinggi','High')]],String(typeof S.musicVol==='number'?S.musicVol:0.6))}<p class="small">${tr('Muzik latar asli PROTECTO! dijana oleh game (tiada fail audio luar). Muzik bermula selepas klik atau tekan kekunci pertama.','Original PROTECTO! background music generated by the game (no external audio file). Music starts after your first click or key press.')}</p>`;
  if(tab==='ctl')h=`<h4>${tr('Butang Sentuh','Touch Buttons')}</h4>${seg('sgTouch',[['auto','AUTO'],['on',tr('HIDUP','ON')],['off',tr('MATI','OFF')]],S.touch)}`;
@@ -7114,8 +7128,8 @@ $('bStart').onclick=()=>{
 };
 $('bCont').onclick=()=>{
  const sv=loadSave();if(!sv)return;
- G.fast=!!sv.fast;G.world=sv.world;G.seeds=sv.seeds||{};
- G.players=sv.players.map(d=>{const p=newPlayer(d.idx,d.name,d.char);Object.assign(p,{cash:d.cash,sav:d.sav,inv:d.inv,prot:d.prot,risk:d.risk,coins:d.coins||0,cnt:d.cnt||p.cnt,log:d.log||[],hist:d.hist||[],stomps:d.stomps||0,flags:d.flags||{},prin:d.prin||{},tab:d.tab||p.tab});p.owned=new Set((d.owned||[]).map(k=>k==='pencen'?'anuiti':k));return p;});
+ G.fast=!!sv.fast;G.world=sv.world;G.seeds=sv.seeds||{};G.diffLock=(sv.diff&&DIFFS[sv.diff])?sv.diff:null;
+ G.players=sv.players.map(d=>{const p=newPlayer(d.idx,d.name,d.char);Object.assign(p,{cash:d.cash,sav:d.sav,inv:d.inv,prot:d.prot,risk:d.risk,coins:d.coins||0,cnt:d.cnt||p.cnt,log:d.log||[],hist:d.hist||[],stomps:d.stomps||0,flags:d.flags||{},prin:d.prin||{},tab:d.tab||p.tab,playT:d.playT||0});p.owned=new Set((d.owned||[]).map(k=>k==='pencen'?'anuiti':k));return p;});
  beginGame();
 };
 $('logoImg').src=IMG.logo;document.documentElement.style.setProperty('--keyart','url('+IMG.keyart+')');document.querySelectorAll('#langPill button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));

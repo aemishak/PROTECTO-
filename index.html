@@ -6190,7 +6190,7 @@ function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(R&&G.state==='play'&&!G.paused){R.t+=dt;if(R.pending&&!R.busy){R.busy=true;const p=R.pending;runEvent(p).finally(()=>{if(R)R.busy=false;});}else{const n=2;for(let i=0;i<n&&G.state==='play'&&!R.pending;i++)stepPhysics(dt/n);}}
- updateCam(dt);animate(dt);try{bossTextTick();}catch(e){}
+ updateCam(dt);animate(dt);try{bossTextTick();}catch(e){}try{MUS.update();}catch(e){}
  if(ok3D){SPK.update(dt);if(CS.active&&CSEL&&CSEL.scene){csUpdate(dt);renderer.render(CSEL.scene,CSEL.cam);}else renderer.render(scene,camera);}else render2D();
  if(R&&G.state==='play')updateProgress();
 }
@@ -6326,12 +6326,13 @@ function pauseGame(){if(G.paused)return;G.paused=true;clearInput();renderPause()
 function renderPause(){
  openModal(`<div class="fbBox"><div class="endTitle" style="font-size:1.6rem">⏸ ${tr('Permainan Dijeda','Game Paused')}</div>
  <p style="margin:8px 0 12px">${tr('Kawalan','Controls')}: <span class="kbd">←</span><span class="kbd">→</span> / <span class="kbd">A</span><span class="kbd">D</span> ${tr('bergerak','move')} · <span class="kbd">Space</span> / <span class="kbd">↑</span> ${tr('lompat (tahan lama = lompat tinggi)','jump (hold = higher jump)')} · <span class="kbd">C</span> dashboard</p>
- <div class="btns"><button class="btn green" id="pgBack">${tr('Sambung','Resume')}</button><button class="btn purple" id="pgHow">${tr('❓ Cara Bermain','❓ How to Play')}</button><button class="btn gold" id="pgIlmu">📚 ${tr('Pusat Ilmu','Learning Centre')}</button><button class="btn blue" id="pgLang">${tr('🌐 Bahasa: BM  (tukar ke EN)','🌐 Language: EN  (switch to BM)')}</button><button class="btn grey" id="pgSnd">${tr('Bunyi','Sound')}: ${S.sound?tr('HIDUP','ON'):tr('MATI','OFF')}</button><button class="btn orange" id="pgMenu">${tr('Menu Utama','Main Menu')}</button></div></div>`);
+ <div class="btns"><button class="btn green" id="pgBack">${tr('Sambung','Resume')}</button><button class="btn purple" id="pgHow">${tr('❓ Cara Bermain','❓ How to Play')}</button><button class="btn gold" id="pgIlmu">📚 ${tr('Pusat Ilmu','Learning Centre')}</button><button class="btn blue" id="pgLang">${tr('🌐 Bahasa: BM  (tukar ke EN)','🌐 Language: EN  (switch to BM)')}</button><button class="btn grey" id="pgSnd">${tr('Bunyi','Sound')}: ${S.sound?tr('HIDUP','ON'):tr('MATI','OFF')}</button><button class="btn grey" id="pgMus">🎵 ${tr('Muzik','Music')}: ${S.music!==false?tr('HIDUP','ON'):tr('MATI','OFF')}</button><button class="btn orange" id="pgMenu">${tr('Menu Utama','Main Menu')}</button></div></div>`);
  $('pgBack').onclick=()=>{closeModal();G.paused=false;};
  $('pgHow').onclick=()=>openHow();
  $('pgIlmu').onclick=()=>openIlmu();
  $('pgLang').onclick=()=>setLang(LANG==='en'?'ms':'en');
  $('pgSnd').onclick=()=>{S.sound=!S.sound;lsSet('prq_set',JSON.stringify(S));renderPause();};
+ $('pgMus').onclick=()=>{S.music=!(S.music!==false);lsSet('prq_set',JSON.stringify(S));renderPause();};
  $('pgMenu').onclick=()=>{if(confirmLeave())location.reload();};
 }
 
@@ -6626,6 +6627,86 @@ const VKB=(()=>{
 })();
 window.VKB=VKB;
 addEventListener('gamepadconnected',()=>{try{const st=$('setup');if(st&&st.dataset.mode==='name'&&!st.classList.contains('hidden')&&!$('menu').classList.contains('hidden'))$('vkbBtn').classList.remove('hidden');}catch(e){}});
+/* ============================================================
+   MUZIK LATAR ASLI PROTECTO! (digubah khas, dijana dengan Web Audio)
+   menu = santai · dunia 1-5 = rancak (nada & tempo berbeza) · bos = tegang
+   ============================================================ */
+const MUS=(()=>{
+ const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const midi=t=>{const m=/^([A-G])(#|b)?(-?\d)$/.exec(t);return m?12*(+m[3]+1)+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0):0;};
+ const hz=n=>440*Math.pow(2,(n-69)/12);
+ function parse(str){const tk=str.replace(/\|/g,' ').trim().split(/\s+/),ev=[];let cur=null;
+  tk.forEach((t,i)=>{if(t==='-'){if(cur)cur.d++;}else if(t==='.'){cur=null;}else{cur={s:i,n:midi(t),d:1};ev.push(cur);}});return{ev,len:tk.length};}
+ const SONG={
+  menu:{bpm:112,
+   lead:'E5 - G5 - C6 - B5 - | A5 - G5 - E5 - - - | F5 - A5 - D6 - C6 - | B5 - G5 - - - . . | E5 - G5 - C6 - E6 - | D6 - C6 - A5 - - - | F5 - E5 - D5 - G5 - | C5 - - - - - . .',
+   bass:'C3 - C3 - G2 - G2 - | A2 - A2 - E2 - E2 - | F2 - F2 - D2 - D2 - | G2 - G2 - G2 - G2 - | C3 - C3 - E2 - E2 - | F2 - F2 - A2 - A2 - | F2 - F2 - G2 - G2 - | C3 - C3 - C3 - . .',
+   kick:'x . . . x . . .',snare:'. . . . . . . .',hat:'. x . x . x . x'},
+  world:{bpm:140,
+   lead:'C5 . C5 E5 G5 - E5 . | A5 - G5 - E5 - D5 . | C5 . C5 E5 G5 - C6 . | B5 - A5 - G5 - - . | A5 . A5 C6 B5 - G5 . | E5 - F5 - G5 - E5 . | D5 . E5 F5 E5 - D5 . | C5 - - - . . G4 .',
+   bass:'C3 . C4 . C3 . C4 . | F2 . F3 . F2 . F3 . | C3 . C4 . C3 . C4 . | G2 . G3 . G2 . G3 . | F2 . F3 . G2 . G3 . | C3 . C4 . A2 . A3 . | D3 . D4 . G2 . G3 . | C3 . C4 . G2 . B2 .',
+   kick:'x . . . x . . .',snare:'. . x . . . x .',hat:'x x x x x x x x'},
+  boss:{bpm:160,
+   lead:'A4 . A4 . C5 . A4 . | D5 . C5 . B4 . G#4 . | A4 . A4 . E5 . D5 . | C5 . B4 . A4 - - .',
+   bass:'A2 A2 A2 A2 A2 A2 A2 A2 | F2 F2 F2 F2 F2 F2 F2 F2 | G2 G2 G2 G2 G2 G2 G2 G2 | E2 E2 E2 E2 E2 E2 E2 E2',
+   kick:'x . x . x . x .',snare:'. . x . . . x .',hat:'x x x x x x x x'}
+ };
+ const WV=[{tr:0,bpm:140},{tr:2,bpm:146},{tr:-2,bpm:150},{tr:-5,bpm:132},{tr:3,bpm:156}];
+ const P={};for(const k in SONG){const s=SONG[k];P[k]={bpm:s.bpm,lead:parse(s.lead),bass:parse(s.bass),kick:s.kick.split(' '),snare:s.snare.split(' '),hat:s.hat.split(' ')};}
+ let ac=null,master=null,noise=null,cur=null,curKey='',step=0,next=0,unlocked=false,duckV=1,lastT=0;
+ const on=()=>S.music!==false,vol=()=>typeof S.musicVol==='number'?S.musicVol:.6;
+ const target=()=>on()?vol()*.45*duckV:0;
+ function ensure(){
+  if(ac)return true;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();ac=AC;
+   master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+   const len=Math.floor(ac.sampleRate*.5),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;noise=buf;return true;}
+  catch(e){return false;}
+ }
+ function tone(type,f,t,d,v,cut){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);let n=o;
+  if(cut){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;o.connect(fl);n=fl;}
+  n.connect(g);g.connect(master);
+  const a=Math.min(.12,d*.5);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(v*.55,t+a);
+  g.gain.setValueAtTime(v*.55,t+Math.max(a+.005,d-.03));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.03);
+ }
+ function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(master);o.start(t);o.stop(t+.18);}
+ function nz(t,type,f,v,d){const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(master);s.start(t);s.stop(t+d+.03);}
+ function sched(){
+  if(!cur)return;const sd=60/cur.bpm/2;
+  if(next<ac.currentTime-.25){next=ac.currentTime+.05;}   /* selepas tab tersembunyi: elak lambakan nota */
+  while(next<ac.currentTime+.15){
+   const p=cur.p,ls=step%p.lead.len,bs=step%p.bass.len,ds=step%8;
+   for(const e of p.lead.ev)if(e.s===ls)tone('square',hz(e.n+cur.tr),next,e.d*sd*.95,.10,2600);
+   for(const e of p.bass.ev)if(e.s===bs)tone('triangle',hz(e.n+cur.tr),next,e.d*sd*.9,.22);
+   if(p.kick[ds]==='x')kick(next);if(p.snare[ds]==='x')nz(next,'bandpass',1800,.18,.12);if(p.hat[ds]==='x')nz(next,'highpass',7000,.05,.035);
+   next+=sd;step++;
+  }
+ }
+ function setGain(v,time){const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(v,t+(time||.3));}
+ function play(key){
+  curKey=key;let p,tr=0,bpm;
+  if(key.charAt(0)==='w'){const v=WV[+key.slice(1)]||WV[0];p=P.world;tr=v.tr;bpm=v.bpm;}else{p=P[key]||P.menu;bpm=p.bpm;}
+  cur={p,tr,bpm};step=0;next=ac.currentTime+.08;
+  master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(0,ac.currentTime);lastT=target();setGain(lastT,.6);
+ }
+ function want(){
+  if(window.SPEC&&SPEC.on)return 'w'+Math.max(0,SPEC.wi||0);
+  if(R&&(G.state==='play'||G.state==='cut'||G.state==='modal'||G.state==='intro'))return (R.bf||(R.pending&&R.pending.boss))?'boss':'w'+R.wi;
+  return 'menu';
+ }
+ function update(){
+  if(!unlocked||!ac||document.hidden)return;
+  if(!on()){if(cur){setGain(0,.25);cur=null;curKey='';lastT=0;}return;}
+  const k=want();if(k!==curKey)play(k);
+  let d=1;try{if(TTS.on)d=.25;else if(G.paused||G.state==='modal'||G.state==='intro')d=.5;}catch(e){}
+  duckV=d;const tg=target();if(Math.abs(tg-lastT)>.001){lastT=tg;setGain(tg,.25);}
+  sched();
+ }
+ function unlock(){if(!ensure())return;try{if(ac.state!=='running')ac.resume();}catch(e){}unlocked=true;}
+ ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,unlock,{capture:true,passive:true}));
+ return{update,unlock,get state(){return{unlocked,key:curKey,step,gain:master?+master.gain.value.toFixed(3):0,ctx:ac?ac.state:'none'};}};
+})();
 const I18N={
  tag:['Lindungi Diri. Urus Risiko. Capai Masa Depan.','Protect Yourself. Manage Risk. Reach Your Future.'],
  bSingle:['Main Permainan','Play Game'],
@@ -6788,7 +6869,7 @@ function openSettings(tab){
  let h='';
  if(tab==='gen')h=`<h4>🎯 ${tr('Tahap Kesukaran','Difficulty')}</h4>${diffSegHtml('sgDiff')}<p class="small" id="sgDiffD">${diffDesc()}</p><h4>${tr('Umum','General')}</h4>${tog('tgFast',G.fast,tr('Mod Pantas (level lebih pendek)','Fast Mode (shorter levels)'))}<button class="btn orange" id="stDel" style="margin-top:8px">${tr('Padam simpanan permainan','Delete saved game')}</button><p class="small">${tr('Mod Pantas: level lebih pendek (kurang halangan dan satu event dilangkau setiap dunia), sesuai untuk demonstrasi di kelas. Tetapan ini disimpan.','Fast Mode: shorter levels (fewer obstacles and one event skipped per world), great for classroom demos. This setting is saved.')}</p>`;
  if(tab==='gfx')h=`<h4>${tr('Kualiti Grafik','Graphics Quality')}</h4>${seg('sgGfx',[['low',tr('Rendah','Low')],['med',tr('Sederhana','Medium')],['high',tr('Tinggi','High')]],S.gfx||'high')}<p class="small">${tr('Rendah mematikan bayang dan menurunkan resolusi: sesuai untuk telefon lama.','Low turns off shadows and lowers resolution: good for older phones.')}</p>`;
- if(tab==='aud')h=`<h4>Audio</h4>${tog('tgSnd',S.sound,tr('Bunyi permainan','Game sound'))}`;
+ if(tab==='aud')h=`<h4>Audio</h4>${tog('tgSnd',S.sound,tr('Kesan bunyi','Sound effects'))}${tog('tgMus',S.music!==false,tr('Muzik latar','Background music'))}<h4 style="margin-top:10px">${tr('Kelantangan muzik','Music volume')}</h4>${seg('sgMv',[['0.3',tr('Rendah','Low')],['0.6',tr('Sederhana','Medium')],['1',tr('Tinggi','High')]],String(typeof S.musicVol==='number'?S.musicVol:0.6))}<p class="small">${tr('Muzik latar asli PROTECTO! dijana oleh game (tiada fail audio luar). Muzik bermula selepas klik atau tekan kekunci pertama.','Original PROTECTO! background music generated by the game (no external audio file). Music starts after your first click or key press.')}</p>`;
  if(tab==='ctl')h=`<h4>${tr('Butang Sentuh','Touch Buttons')}</h4>${seg('sgTouch',[['auto','AUTO'],['on',tr('HIDUP','ON')],['off',tr('MATI','OFF')]],S.touch)}`;
  if(tab==='lng')h=`<h4>${tr('Bahasa','Language')}</h4>${seg('sgLang',[['ms','Bahasa Melayu'],['en','English']],LANG)}`;
  openModal(`<div class="endTitle" style="font-size:1.5rem">${tr('Tetapan','Settings')}</div><div class="setW"><div class="tabs">${T.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]} ${t[2]}</button>`).join('')}</div><div class="tabBody">${h}</div></div><div class="row2"><button class="btn green" id="stOk">${tr('Selesai','Done')}</button></div>`);
@@ -6800,6 +6881,8 @@ function openSettings(tab){
  sg('sgTouch',v=>{S.touch=v;save();applyTouchSetting();openSettings(tab);});
  sg('sgLang',v=>{setLang(v);openSettings(tab);});
  tg('tgSnd',()=>{S.sound=!S.sound;save();});
+ tg('tgMus',()=>{S.music=!(S.music!==false);save();MUS.unlock();});
+ sg('sgMv',v=>{S.musicVol=+v;save();MUS.unlock();openSettings(tab);});
  tg('tgFast',()=>{G.fast=!G.fast;S.fast=G.fast;save();applyLang();});
  if($('stDel'))$('stDel').onclick=()=>{lsDel('prq_save_v1');$('bCont').classList.add('hidden');$('stDel').textContent=tr('Simpanan dipadam','Save deleted');};
  $('stOk').onclick=closeModal;

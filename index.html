@@ -461,6 +461,11 @@ body.bossfight #toast div{font-size:.72rem;padding:4px 10px}
 .lbSc{font-family:var(--fd);font-size:1.25rem;color:#ffd23f;white-space:nowrap}
 @media (max-width:520px){.lbRow{grid-template-columns:32px 34px minmax(0,1fr) auto}.lbTg{display:none}.lbAv{width:34px;height:34px}}
 </style>
+<style id="namecss">
+.nameErr{margin:6px 2px 0;color:#ffb4b4;font-weight:800;font-size:.8rem;line-height:1.35;text-align:left}
+#names input.bad{border-color:#ff5a5a!important;box-shadow:0 0 0 3px rgba(255,90,90,.35);animation:nmShake .4s}
+@keyframes nmShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -6641,8 +6646,10 @@ function openIlmu(){TTS.stop();ILMU_ON=true;renderIlmu();$('how').classList.remo
 let menuCount=1;
 function buildNames(){
  const old=[...document.querySelectorAll('#names input')].map(e=>e.value);
- $('names').innerHTML=Array.from({length:4},(_,i)=>`<div class="hidden"><label>${tr('Nama Anda','Your Name')}</label><div class="nrow"><img class="pf" alt="" style="border-color:${COLORS[i]}"><input maxlength="12" value="" placeholder="${DEF_NAMES[i]}" style="border-color:${COLORS[i]}"></div></div>`).join('');
- document.querySelectorAll('#names input').forEach((e,i)=>{if(old[i]!==undefined)e.value=old[i];});
+ $('names').innerHTML=Array.from({length:4},(_,i)=>`<div class="hidden"><label>${tr('Nama Anda','Your Name')}</label><div class="nrow"><img class="pf" alt="" style="border-color:${COLORS[i]}"><input maxlength="12" value="" placeholder="${tr('Taip nama anda…','Type your name…')}" autocomplete="off" style="border-color:${COLORS[i]}"></div></div>`).join('');
+ document.querySelectorAll('#names input').forEach((e,i)=>{if(old[i]!==undefined)e.value=old[i];
+  e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('bStart').click();}});
+  e.addEventListener('input',()=>{e.classList.remove('bad');const x=$('nameErr');if(x)x.remove();});});
  document.querySelectorAll('#countRow button').forEach(b=>b.classList.toggle('sel',+b.dataset.n===menuCount));
  $('countRow').classList.toggle('hidden',menuCount===1);
 }
@@ -6820,7 +6827,7 @@ function showNameStep(pi){
  lb.textContent=CS.n===1?tr('Nama Anda','Your Name'):tr('Pemain','Player')+' '+(pi+1);
  const ch=charById(CS.picks[pi]);
  const _row=$('names').children[pi],_pf=_row.querySelector('.pf'),_in=_row.querySelector('input');
- if(_pf)_pf.src=faceOf(ch.id);if(_in)_in.placeholder=ch.name;
+ if(_pf)_pf.src=faceOf(ch.id);if(_in){_in.placeholder=tr('Taip nama anda…','Type your name…');setTimeout(()=>{try{_in.focus();}catch(e){}},50);}{const x=$('nameErr');if(x)x.remove();}
  $('nameChip').textContent='🧍 '+tr('Watak','Character')+': '+ch.name;$('nameChip').classList.remove('hidden');
  $('bNameBack').textContent='‹ '+tr('Tukar Watak','Change Character');$('bNameBack').classList.toggle('hidden',!CSEL);
  updateStartLabel();
@@ -6900,7 +6907,11 @@ $('bStart').onclick=()=>{
  const st=$('setup');
  if(st.dataset.mode!=='name'){csStart(menuCount);return;}
  const pi=CS.pi,inp=document.querySelectorAll('#names input')[pi];
- CS.names[pi]=(inp.value.trim()||charById(CS.picks[pi]).name).slice(0,12);
+ const nm=inp.value.replace(/\s+/g,' ').trim();
+ if(nm.length<2){inp.classList.remove('bad');void inp.offsetWidth;inp.classList.add('bad');try{inp.focus();}catch(e){}
+  let er=$('nameErr');if(!er){er=document.createElement('p');er.id='nameErr';er.className='nameErr';}inp.closest('.nrow').after(er);
+  er.textContent=tr('⚠️ Sila taip nama anda dahulu (sekurang-kurangnya 2 huruf). Nama ini akan dipaparkan di papan pendahulu dan sijil.','⚠️ Please type your name first (at least 2 letters). It will be shown on the leaderboard and certificate.');sfx('bump');return;}
+ CS.names[pi]=nm.slice(0,12);
  if(pi<CS.n-1){CS.pi=pi+1;csReopen(pi+1);}else csFinish();
 };
 $('bCont').onclick=()=>{
@@ -7174,7 +7185,8 @@ function openNetMenu(){
  const err=t=>{$('netErr').textContent=t||'';};
  const go=async(role,mk)=>{
   if(busy)return;
-  const name=($('netName').value.trim()||tr('Pemain','Player')).slice(0,14),code=$('netCode').value.trim().toUpperCase();
+  if($('netName').value.trim().length<2){err(tr('Sila taip nama anda dahulu (sekurang-kurangnya 2 huruf).','Please type your name first (at least 2 letters).'));$('netName').focus();return;}
+  const name=$('netName').value.replace(/\s+/g,' ').trim().slice(0,14),code=$('netCode').value.trim().toUpperCase();
   if(mk!=='create'&&code.length!==4){err(tr('Masukkan kod bilik 4 huruf','Enter the 4-letter room code'));return;}
   busy=true;err('');['netCreate','netJoin','netWatch'].forEach(i=>$(i).disabled=true);
   lsSet('prq_net_name',name);if($('netSrv'))lsSet('prq_net_srv',$('netSrv').value.trim());

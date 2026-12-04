@@ -11,11 +11,10 @@ Boleh dimainkan di laptop, telefon dan tablet: Chrome, Edge atau Safari.
 | Peranti | Cara |
 |---|---|
 | Laptop / desktop | Tekan butang **⛶** (penjuru kiri atas, atau di sebelah ⏸ semasa bermain) atau kekunci **F**. Tekan sekali lagi atau **Esc** untuk keluar. |
-| Telefon / tablet Android | Tekan **⛶**: game jadi skrin penuh dan telefon dikunci ke **landskap**. Boleh juga **📲 Pasang** game ke skrin utama sebagai aplikasi (PWA). |
-| iPhone | Safari → **Kongsi** → **Tambah ke Skrin Utama**, kemudian buka PROTECTO! dari ikon tersebut (skrin penuh, tanpa bar pelayar). |
-| iPad | Tekan **⛶**, atau tambah ke skrin utama seperti iPhone. |
+| Telefon / tablet Android | Tekan **⛶**: terus skrin penuh dan telefon dikunci ke **landskap**. |
+| iPad | Tekan **⛶**: terus skrin penuh. |
+| iPhone | Apple tidak membenarkan laman web masuk skrin penuh di iPhone, jadi butang ⛶ tidak dipaparkan. Pusingkan telefon ke landskap untuk paparan terbesar. (Pilihan: Safari → Kongsi → Tambah ke Skrin Utama.) |
 
-Selepas pernah dibuka sekali dengan internet, game yang dipasang boleh dimainkan **tanpa internet** (papan pendahulu global masih perlukan internet).
 
 ## Ciri utama
 - 5 dunia, 6 watak 3D dan 5 bos.

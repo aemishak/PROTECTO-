@@ -8548,7 +8548,6 @@ body.fsOn .fsI .fsOut{display:inline}
 #fsFab{opacity:.92}
 #fsFab:hover,#fsFab:focus-visible{opacity:1}
 #fsInst{height:42px;padding:0 14px;border-radius:12px;color:#fff;font-weight:800;font-size:.85rem;cursor:pointer;display:none;white-space:nowrap}
-body.fsCanInst #fsInst{display:block}
 body.inGame #fsDock{display:none}
 body:not(.inGame) #bFs{display:none}
 body.fsHide #fsDock,body.fsHide #bFs{display:none!important}
@@ -8617,10 +8616,10 @@ body.fsHide #fsDock,body.fsHide #bFs{display:none!important}
    $i('fsGT').textContent=T('Skrin Penuh','Full Screen');
    h='<p>'+T('Pelayar ini tidak membenarkan skrin penuh secara automatik.','This browser does not allow full screen from the page.')+'</p>'+
     '<p>'+T('Komputer: tekan <b>F11</b> (Windows) atau <b>Ctrl+Cmd+F</b> (Mac).','Computer: press <b>F11</b> (Windows) or <b>Ctrl+Cmd+F</b> (Mac).')+'</p>'+
-    '<p>'+T('Telefon/tablet: buka dalam <b>Chrome</b> atau pasang game ke skrin utama.','Phone/tablet: open it in <b>Chrome</b> or install it to the home screen.')+'</p>';
+    '<p>'+T('Telefon/tablet: buka pautan game terus dalam <b>Chrome</b>, bukan dalam pelayar aplikasi lain.','Phone/tablet: open the game link directly in <b>Chrome</b>, not inside another app\'s browser.')+'</p>';
   }
   $i('fsGB').innerHTML=h;
-  const gi=$i('fsGInst');gi.hidden=!instEvt;gi.textContent=T('📲 Pasang Aplikasi PROTECTO!','📲 Install PROTECTO! App');
+  const gi=$i('fsGInst');gi.hidden=true;gi.textContent=T('📲 Pasang Aplikasi PROTECTO!','📲 Install PROTECTO! App');
   $i('fsGClose').textContent=T('Tutup','Close');
   $i('fsGuide').classList.remove('hidden');setTimeout(()=>{try{$i('fsGClose').focus();}catch(e){}},30);
  }
@@ -8653,7 +8652,7 @@ body.fsHide #fsDock,body.fsHide #bFs{display:none!important}
  /* ---- kemas kini butang ---- */
  function upd(){
   const on=isOn();B.classList.toggle('fsOn',on);
-  B.classList.toggle('fsHide',standalone()&&!canFS());
+  B.classList.toggle('fsHide',!canFS()&&(isIOS||standalone()));
   B.classList.toggle('fsCanInst',!!instEvt&&!standalone());
   const lab=on?T('Keluar skrin penuh (F)','Exit full screen (F)'):T('Skrin penuh (F)','Full screen (F)');
   ['fsFab','bFs'].forEach(id=>{const b=$i(id);if(b){b.title=lab;b.setAttribute('aria-label',lab);}});

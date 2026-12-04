@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "PROTECTO! The Risk Adventure",
+  "short_name": "PROTECTO!",
+  "description": "Game platformer 3D pendidikan tentang pengurusan risiko, insurans dan takaful (EPPM3573, UKM).",
+  "lang": "ms",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b2a5b",
+  "theme_color": "#0b2a5b",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

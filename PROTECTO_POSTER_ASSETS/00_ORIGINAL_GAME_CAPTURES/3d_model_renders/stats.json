@@ -1,0 +1,178 @@
+{
+ "chars": [
+  {
+   "id": "remy",
+   "name": "Remy",
+   "state": 2,
+   "anims": [
+    "idle",
+    "run",
+    "jump",
+    "crouch"
+   ],
+   "tri": 35193,
+   "verts": 21478,
+   "meshes": 7,
+   "bones": 67,
+   "materials": 6,
+   "textures": 6
+  },
+  {
+   "id": "alyaa",
+   "name": "Alyaa",
+   "state": 2,
+   "anims": [
+    "idle",
+    "run",
+    "jump",
+    "crouch"
+   ],
+   "tri": 37098,
+   "verts": 21004,
+   "meshes": 1,
+   "bones": 65,
+   "materials": 1,
+   "textures": 1
+  },
+  {
+   "id": "temah",
+   "name": "Mak Leha",
+   "state": 2,
+   "anims": [
+    "idle",
+    "run",
+    "jump",
+    "crouch"
+   ],
+   "tri": 10728,
+   "verts": 7712,
+   "meshes": 5,
+   "bones": 97,
+   "materials": 5,
+   "textures": 2
+  },
+  {
+   "id": "hafiy",
+   "name": "Pakcik Hafiy",
+   "state": 2,
+   "anims": [
+    "idle",
+    "run",
+    "jump",
+    "crouch"
+   ],
+   "tri": 7196,
+   "verts": 4807,
+   "meshes": 4,
+   "bones": 86,
+   "materials": 4,
+   "textures": 2
+  },
+  {
+   "id": "zaraa",
+   "name": "Zaraa",
+   "state": 2,
+   "anims": [
+    "idle",
+    "run",
+    "jump",
+    "crouch"
+   ],
+   "tri": 32334,
+   "verts": 20048,
+   "meshes": 8,
+   "bones": 520,
+   "materials": 3,
+   "textures": 3
+  },
+  {
+   "id": "haris",
+   "name": "Haris (Anak Mak)",
+   "state": 2,
+   "anims": [
+    "idle",
+    "run",
+    "jump",
+    "crouch"
+   ],
+   "tri": 26938,
+   "verts": 16076,
+   "meshes": 3,
+   "bones": 65,
+   "materials": 3,
+   "textures": 3
+  }
+ ],
+ "boss": [
+  {
+   "id": "maw",
+   "anims": [
+    "idle",
+    "roar",
+    "death"
+   ],
+   "tri": 13910,
+   "verts": 9938,
+   "meshes": 1,
+   "bones": 64,
+   "materials": 1,
+   "textures": 1
+  },
+  {
+   "id": "warrok",
+   "anims": [
+    "idle",
+    "roar",
+    "death"
+   ],
+   "tri": 12626,
+   "verts": 7867,
+   "meshes": 1,
+   "bones": 81,
+   "materials": 1,
+   "textures": 1
+  },
+  {
+   "id": "vampire",
+   "anims": [
+    "idle",
+    "roar",
+    "death"
+   ],
+   "tri": 15022,
+   "verts": 9207,
+   "meshes": 2,
+   "bones": 99,
+   "materials": 2,
+   "textures": 2
+  },
+  {
+   "id": "pumpkin",
+   "anims": [
+    "idle",
+    "roar",
+    "death"
+   ],
+   "tri": 9619,
+   "verts": 5630,
+   "meshes": 1,
+   "bones": 66,
+   "materials": 1,
+   "textures": 1
+  },
+  {
+   "id": "mutant",
+   "anims": [
+    "idle",
+    "roar",
+    "death"
+   ],
+   "tri": 11267,
+   "verts": 25046,
+   "meshes": 1,
+   "bones": 37,
+   "materials": 1,
+   "textures": 1
+  }
+ ]
+}

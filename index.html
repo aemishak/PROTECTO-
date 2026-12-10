@@ -5366,7 +5366,7 @@ function needLabel(n){
  if(n.ids==='ALL')return tr(`sekurang-kurangnya ${n.n} instrumen`,`at least ${n.n} instruments`);
  const names=n.ids.map(k=>iname(k)).join(' / ');return(n.n>1?tr(`${n.n} daripada: `,`${n.n} of: `):'')+names;
 }
-function ser(p){return{idx:p.idx,name:p.name,char:p.char,cash:p.cash,sav:p.sav,inv:p.inv,prot:p.prot,risk:p.risk,coins:p.coins,owned:[...p.owned],cnt:p.cnt,log:p.log.slice(-40),hist:p.hist||[],stomps:p.stomps,flags:p.flags||{},prin:p.prin||{},tab:p.tab,playT:Math.round(p.playT||0)};}
+function ser(p){return{idx:p.idx,name:p.name,char:p.char,cash:p.cash,sav:p.sav,inv:p.inv,prot:p.prot,risk:p.risk,coins:p.coins,owned:[...p.owned],cnt:p.cnt,log:p.log.slice(-40),hist:p.hist||[],stomps:p.stomps,flags:p.flags||{},prin:p.prin||{},tab:p.tab,playT:Math.round(p.playT||0),rev:(p.rev||[]).slice(-60)};}
 function saveGame(){if(window.NET&&NET.on)return;lsSet('prq_save_v1',JSON.stringify({fast:G.fast,world:G.world,seeds:G.seeds||{},diff:G.diffLock||null,players:G.players.map(ser)}));}
 function loadSave(){try{const s=JSON.parse(lsGet('prq_save_v1')||'null');if(s&&s.players&&s.players.length&&s.world>=0&&s.world<5)return s;}catch(e){}return null;}
 
@@ -6359,7 +6359,7 @@ async function runEvent(pend){
  if(ev.concept)extra+=`<div class="conceptBox">${tr(ev.concept[0],ev.concept[1])}</div>`;
  if(boss&&q!=='good')extra+=`<div class="ugfBox">👹 ${tr('Bos berundur buat sementara. Anda terselamat, tetapi tanpa perlindungan yang tepat kosnya sangat tinggi. Hanya strategi perlindungan yang betul dapat menewaskan bos.','The boss retreats for now. You survived, but without the right protection the cost was very high. Only the right protection strategy defeats the boss.')}</div>`;
  if(q==='bad'){r.heat=Math.min(4,r.heat+1);r.bad++;fb+=' '+tr('⚠ Risiko meningkat: musuh di depan jadi lebih laju.','⚠ Risk rises: enemies ahead move faster.');}
- pl.log.push({ev:ev.t,choice:o.t,q});pl.cnt[q]++;r.events++;
+ pl.log.push({ev:ev.t,choice:o.t,q});try{QREV.record(pl,r.wi,ev,opts,o,q,_why,boss);}catch(_){}pl.cnt[q]++;r.events++;
  updateHUD();
  q==='bad'?sfx('bad'):sfx('good');
  await feedbackModal({fx,fb,q,newIns,extra},before,score(pl),boss);
@@ -6663,13 +6663,13 @@ function renderEnd(el,ranked){
    <button type="button" class="es-b green" id="esCert">🎓 ${tr('Lihat Sijil','View Certificate')}</button>
    <button type="button" class="es-b orange" id="esAgain">🔄 ${tr('Main Semula','Play Again')}</button>
   </div>
-  <button type="button" class="es-less" id="esLesson">📘 ${tr('Lihat Ringkasan Pelajaran','View Lesson Summary')}</button><button type="button" class="es-less" id="esJourney">📊 ${tr('Ringkasan Perjalanan','Journey Summary')}</button><button type="button" class="es-less" id="esLb">🏆 ${tr('Papan Pendahulu','Leaderboard')}${LB.rankText(G.players.indexOf(p))}</button>
+  <button type="button" class="es-less" id="esLesson">📘 ${tr('Lihat Ringkasan Pelajaran','View Lesson Summary')}</button><button type="button" class="es-less" id="esJourney">📊 ${tr('Ringkasan Perjalanan','Journey Summary')}</button><button type="button" class="es-less" id="esRev">📝 ${tr('Semak Jawapan','Review Answers')}</button><button type="button" class="es-less" id="esLb">🏆 ${tr('Papan Pendahulu','Leaderboard')}${LB.rankText(G.players.indexOf(p))}</button>
  </div>`;
  el.querySelectorAll('.es-chip').forEach(b=>b.onclick=()=>{ENDI=+b.dataset.k;renderEnd(el,ranked);});
  $('esMenu').onclick=()=>location.reload();
  $('esAgain').onclick=playAgain;
  $('esLesson').onclick=showLesson;
- $('esJourney').onclick=()=>openJourney(G.players.indexOf(p));
+ $('esRev').onclick=()=>QREV.open(p);$('esJourney').onclick=()=>openJourney(G.players.indexOf(p));
  $('esLb').onclick=()=>LB.open();
  $('esCert').onclick=()=>{try{PRQCert.open();}catch(err){console.warn('Sijil',err);}};
 }
@@ -7347,7 +7347,7 @@ $('bStart').onclick=()=>{
 $('bCont').onclick=()=>{
  const sv=loadSave();if(!sv)return;
  G.fast=!!sv.fast;G.world=sv.world;G.seeds=sv.seeds||{};G.diffLock=(sv.diff&&DIFFS[sv.diff])?sv.diff:null;
- G.players=sv.players.map(d=>{const p=newPlayer(d.idx,d.name,d.char);Object.assign(p,{cash:d.cash,sav:d.sav,inv:d.inv,prot:d.prot,risk:d.risk,coins:d.coins||0,cnt:d.cnt||p.cnt,log:d.log||[],hist:d.hist||[],stomps:d.stomps||0,flags:d.flags||{},prin:d.prin||{},tab:d.tab||p.tab,playT:d.playT||0});p.owned=new Set((d.owned||[]).map(k=>k==='pencen'?'anuiti':k));return p;});
+ G.players=sv.players.map(d=>{const p=newPlayer(d.idx,d.name,d.char);Object.assign(p,{cash:d.cash,sav:d.sav,inv:d.inv,prot:d.prot,risk:d.risk,coins:d.coins||0,cnt:d.cnt||p.cnt,log:d.log||[],hist:d.hist||[],stomps:d.stomps||0,flags:d.flags||{},prin:d.prin||{},tab:d.tab||p.tab,playT:d.playT||0,rev:d.rev||[]});p.owned=new Set((d.owned||[]).map(k=>k==='pencen'?'anuiti':k));return p;});
  beginGame();
 };
 $('logoImg').src=IMG.logo;document.documentElement.style.setProperty('--keyart','url('+IMG.keyart+')');document.querySelectorAll('#langPill button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
@@ -8345,7 +8345,7 @@ window.PRQCert=PRQCert;
  function uiContainer(){
   // lapisan UI paling atas yang sedang terbuka
   if(vis($('cert')))return $('cert');
-  const j=$('jsum');if(vis(j))return j;
+  const qv=$('qrev');if(vis(qv))return qv;const j=$('jsum');if(vis(j))return j;
   if(vis($('how')))return $('how');
   if(vis($('modal')))return $('modal');
   if(vis($('endScr')))return $('endScr');
@@ -8406,7 +8406,7 @@ window.PRQCert=PRQCert;
   if(cont&&!csOn){
    const rx=pad.axes[2]||0, ry=pad.axes[3]||0;
    let vx=Math.abs(rx)>0.2?rx:0, vy=Math.abs(ry)>0.2?ry:0;
-   if(cont===$('jsum')){if(s.up)vy=-1;else if(s.down)vy=1;}
+   if(cont===$('jsum')||cont===$('qrev')){if(s.up)vy=-1;else if(s.down)vy=1;}
    if(vx||vy)padScroll(cont,vx,vy,dtS);
   }
 
@@ -8456,7 +8456,7 @@ window.PRQCert=PRQCert;
 
   // navigasi dengan auto-ulang
   let dir=0;
-  if(cont===$('jsum')){if(s.left)dir=-1;else if(s.right)dir=1;}
+  if(cont===$('jsum')||cont===$('qrev')){if(s.left)dir=-1;else if(s.right)dir=1;}
   else if(s.up||s.left)dir=-1;else if(s.down||s.right)dir=1;
   if(dir===0){rep.dir=0;}
   else if(dir!==rep.dir){rep.dir=dir;rep.t=now+380;moveFocus(cont,dir);}
@@ -8468,7 +8468,7 @@ window.PRQCert=PRQCert;
   }
   if(edge('o')){
    if(cont===$('cert')){try{PRQCert.hide();}catch(_){}}
-   else if(cont===$('jsum')){try{closeJourney();}catch(_){}}
+   else if(cont===$('qrev')){try{QREV.close();}catch(_){}}else if(cont===$('jsum')){try{closeJourney();}catch(_){}}
    else if(cont===$('how')){try{closeHow();}catch(_){}}
    else if(cont===$('modal')&&paused){const b=$('pgBack');if(b)b.click();}
    else if(cont===$('modal')){const b=$('bBack');if(b)b.click();}
@@ -8697,6 +8697,113 @@ body.fsHide #fsDock,body.fsHide #bFs{display:none!important}
   if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
  }
  syncGame();upd();
+})();
+</script>
+
+<style id="qrevCss">
+/* ===== Semakan Jawapan (QREV) ===== */
+#esRev{background:linear-gradient(#ffe36b,#ffc21a);color:#5a3500;border-color:#fff6c8}
+#qrev{position:fixed;inset:0;z-index:56;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:rgba(3,10,30,.78);backdrop-filter:blur(4px)}
+#qrev.hidden{display:none}
+.qr-box{width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;background:rgba(10,22,80,.96);border:3px solid var(--cy,#38d6ff);border-radius:18px;box-shadow:0 10px 34px rgba(0,0,0,.5);overflow:hidden;color:#fff}
+.qr-top{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-bottom:2px solid rgba(56,214,255,.25);flex-wrap:wrap}
+.qr-top h3{font-family:var(--fd,inherit);font-weight:400;font-size:1.35rem;color:var(--cy,#38d6ff);margin:0;flex:1 1 auto;min-width:0}
+.qr-top h3 small{display:block;font-family:var(--fb,inherit);font-size:.62em;color:#cfe6ff;font-weight:700;margin-top:2px}
+.qr-x{width:40px;height:40px;border-radius:12px;border:2px solid var(--cy,#38d6ff);background:rgba(20,60,150,.9);color:#fff;font-size:1.2rem;cursor:pointer;flex:none}
+.qr-sum{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}
+.qr-pill{padding:5px 11px;border-radius:999px;font-weight:800;font-size:.82rem;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18)}
+.qr-pill.g{background:rgba(46,204,113,.2);border-color:#2ecc71}.qr-pill.o{background:rgba(255,193,7,.18);border-color:#ffc107}.qr-pill.b{background:rgba(255,82,82,.18);border-color:#ff5252}
+.qr-f{margin-left:auto;display:flex;gap:6px}
+.qr-f button{padding:6px 12px;border-radius:999px;border:2px solid var(--cy,#38d6ff);background:transparent;color:#fff;font-weight:800;font-size:.8rem;cursor:pointer}
+.qr-f button.on{background:var(--cy,#38d6ff);color:#0a1650}
+.qr-body{overflow:auto;padding:10px 14px 14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.qr-w{margin:12px 0 6px;font-weight:900;font-size:.95rem;color:#ffd23f;display:flex;align-items:center;gap:6px}
+.qr-w:first-child{margin-top:2px}
+.qr-card{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-left-width:6px;border-radius:14px;padding:10px 12px;margin:8px 0}
+.qr-card.good{border-left-color:#2ecc71}.qr-card.ok{border-left-color:#ffc107}.qr-card.bad{border-left-color:#ff5252}
+.qr-h{display:flex;gap:10px;align-items:flex-start}
+.qr-ic{font-size:1.6rem;line-height:1}
+.qr-t{font-weight:900;font-size:1rem}
+.qr-n{margin-left:auto;font-size:.75rem;opacity:.7;font-weight:800;white-space:nowrap}
+.qr-res{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:900}
+.qr-res.good{background:#2ecc71;color:#06301a}.qr-res.ok{background:#ffc107;color:#3d2c00}.qr-res.bad{background:#ff5252;color:#3a0000}
+.qr-d{font-size:.88rem;line-height:1.45;margin:8px 0;color:#e6f2ff}
+.qr-opts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qr-opts li{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:10px;background:rgba(0,0,0,.22);border:2px solid transparent;font-size:.86rem;line-height:1.4}
+.qr-opts li.best{border-color:#2ecc71;background:rgba(46,204,113,.14)}
+.qr-opts li.mine{border-color:#38d6ff;box-shadow:inset 0 0 0 1px #38d6ff}
+.qr-opts li.mine:not(.best){border-color:#ff8a65;background:rgba(255,112,67,.13);box-shadow:none}
+.qr-l{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.8rem;background:#fff;color:#0a1650}
+.qr-tx{flex:1 1 auto;min-width:0}
+.qr-tx small{display:block;opacity:.8;font-size:.78em;margin-top:2px}
+.qr-tg{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:none}
+.qr-tg em{font-style:normal;font-size:.7rem;font-weight:900;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.qr-tg .me{background:#38d6ff;color:#0a1650}.qr-tg .bt{background:#2ecc71;color:#06301a}
+.qr-why,.qr-best,.qr-note{margin-top:8px;font-size:.84rem;line-height:1.45;padding:8px 10px;border-radius:10px}
+.qr-why{background:rgba(255,255,255,.07)}
+.qr-best{background:rgba(46,204,113,.13);border:1px solid rgba(46,204,113,.5)}
+.qr-note{background:rgba(255,193,7,.13);border:1px solid rgba(255,193,7,.5)}
+.qr-empty{padding:26px 10px;text-align:center;font-size:.95rem;line-height:1.5;opacity:.9}
+.qr-bot{padding:10px 14px;border-top:2px solid rgba(56,214,255,.25);display:flex;justify-content:center}
+.qr-bot button{min-width:160px;min-height:42px;border-radius:12px;font-weight:900;cursor:pointer;color:#fff;border:2px solid var(--cy,#38d6ff);background:rgba(20,60,150,.9)}
+@media (max-width:600px){.qr-top h3{font-size:1.1rem}.qr-f{margin-left:0;width:100%}.qr-f button{flex:1}.qr-opts li{font-size:.82rem}.qr-tg{flex-direction:row}}
+@media (max-height:480px){.qr-top{padding:8px 12px 6px}.qr-top h3{font-size:1.05rem}.qr-bot{padding:6px 12px}.qr-bot button{min-height:36px}}
+</style>
+<div id="qrev" class="hidden" role="dialog" aria-modal="true" aria-labelledby="qrT"><div class="qr-box">
+ <div class="qr-top"><h3 id="qrT"></h3><button type="button" class="qr-x" id="qrX" aria-label="Tutup">✕</button><div class="qr-sum" id="qrSum"></div></div>
+ <div class="qr-body" id="qrBody"></div>
+ <div class="qr-bot"><button type="button" id="qrClose"></button></div>
+</div></div>
+<script>
+/* ===== PROTECTO! Semakan Jawapan: semua soalan, pilihan pemain dan jawapan terbaik ===== */
+window.QREV=(function(){
+ const $q=id=>document.getElementById(id);
+ const T=(m,e)=>{try{return typeof LANG!=='undefined'&&LANG==='en'?e:m;}catch(_){return m;}};
+ const RK={good:3,ok:2,bad:1};
+ let P=null,F='all',prevFocus=null;
+ function needTxt(n){try{if(!n)return'';const ids=needIds(n);if(ids.length>6)return T('mana-mana perlindungan','any protection');return ids.map(k=>{try{return iname(k);}catch(_){return k;}}).join(' / ');}catch(_){return'';}}
+ /* dipanggil oleh runEvent selepas setiap soalan dijawab */
+ function record(pl,wi,ev,opts,o,q,fb,boss){
+  try{(pl.rev=pl.rev||[]).push({w:wi,b:boss?1:0,ic:ev.icon||'❓',t:ev.t,d:ev.d||'',
+   o:opts.map(x=>({t:x.t,q:x.q,fb:x.fb||'',n:x.need?needTxt(x.need):''})),c:opts.indexOf(o),q,fb:fb||''});}catch(e){console.warn('QREV',e);}
+ }
+ function best(e){const m=Math.max.apply(null,e.o.map(x=>RK[x.q]||0));return e.o.map((x,i)=>(RK[x.q]||0)===m?i:-1).filter(i=>i>=0);}
+ const resTxt=q=>({good:T('✅ Berjaya','✅ Success'),ok:T('🙂 Boleh Tahan','🙂 Not Bad'),bad:T('⚠️ Berisiko','⚠️ Risky')})[q]||q;
+ const wName=w=>{try{const W=WORLDS[w];const nm=(typeof wname==='function')?wname(w):W.name;return (W.ico||'🌍')+' '+T('Dunia','World')+' '+(w+1)+': '+nm;}catch(_){return T('Dunia','World')+' '+(w+1);}};
+ function card(e,i){
+  const bs=best(e),mineBest=bs.includes(e.c),L='ABC';
+  const opts=e.o.map((x,j)=>`<li class="${j===e.c?'mine':''}${bs.includes(j)?' best':''}"><span class="qr-l">${L[j]||j+1}</span><span class="qr-tx">${x.t}${x.n?`<small>🛡️ ${T('Perlu','Needs')}: ${x.n}</small>`:''}</span><span class="qr-tg">${j===e.c?`<em class="me">${T('Pilihan anda','Your choice')}</em>`:''}${bs.includes(j)?`<em class="bt">✓ ${T('Terbaik','Best')}</em>`:''}</span></li>`).join('');
+  let extra='';
+  if(mineBest&&e.q!=='good'){const n=e.o[e.c].n;extra=`<div class="qr-note">ℹ️ ${T('Pilihan anda memang strategi terbaik, tetapi anda belum memiliki perlindungan yang diperlukan','Your choice is the best strategy, but you did not own the protection it needs')}${n?`: <b>${n}</b>`:''}. ${T('Kutip item perlindungan ❓ dalam dunia sebelum sampai ke sini.','Collect the ❓ protection items in the world before you get here.')}</div>`;}
+  else if(!mineBest){const k=bs[0],x=e.o[k];extra=`<div class="qr-best">💡 <b>${T('Jawapan terbaik','Best answer')}: ${L[k]}</b>. ${x.fb}${x.n?` <small>(${T('perlu','needs')}: ${x.n})</small>`:''}</div>`;}
+  return `<div class="qr-card ${e.q}"><div class="qr-h"><span class="qr-ic">${e.ic}</span><div style="min-width:0"><div class="qr-t">${e.b?'👹 '+T('Bos','Boss')+' · ':''}${e.t}</div><span class="qr-res ${e.q}">${resTxt(e.q)}</span></div><span class="qr-n">${T('Soalan','Q')} ${i+1}</span></div>
+   ${e.d?`<p class="qr-d">${e.d}</p>`:''}<ol class="qr-opts">${opts}</ol>
+   <div class="qr-why"><b>${T('Maklum balas pilihan anda','Feedback on your choice')}:</b> ${e.fb}</div>${extra}</div>`;
+ }
+ function render(){
+  const L=(P&&P.rev)||[],n=L.length,g=L.filter(e=>e.q==='good').length,o=L.filter(e=>e.q==='ok').length,b=n-g-o;
+  $q('qrT').innerHTML=`📝 ${T('Semakan Jawapan','Answer Review')}<small>${(P&&P.name)||''}${n?` · ${n} ${T('soalan','questions')}`:''}</small>`;
+  $q('qrSum').innerHTML=n?`<span class="qr-pill g">✅ ${g} ${T('terbaik','best')}</span><span class="qr-pill o">🙂 ${o} ${T('boleh tahan','not bad')}</span><span class="qr-pill b">⚠️ ${b} ${T('berisiko','risky')}</span>
+   <span class="qr-f"><button type="button" data-f="all" class="${F==='all'?'on':''}">${T('Semua','All')} (${n})</button><button type="button" data-f="fix" class="${F==='fix'?'on':''}">${T('Perlu dibaiki','To improve')} (${n-g})</button></span>`:'';
+  let h='';
+  if(!n)h=`<div class="qr-empty">${T('Tiada rekod jawapan untuk pemain ini.<br><small>Rekod disimpan untuk permainan baharu yang dimainkan dengan versi ini.</small>','No answers recorded for this player.<br><small>Answers are recorded for new games played with this version.</small>')}</div>`;
+  else{let last=-1,shown=0;
+   L.forEach((e,i)=>{if(F==='fix'&&e.q==='good')return;if(e.w!==last){h+=`<div class="qr-w">${wName(e.w)}</div>`;last=e.w;}h+=card(e,i);shown++;});
+   if(!shown)h=`<div class="qr-empty">🏆 ${T('Hebat! Semua jawapan anda adalah pilihan terbaik.','Great! All your answers were the best choices.')}</div>`;}
+  $q('qrBody').innerHTML=h;$q('qrBody').scrollTop=0;
+  $q('qrClose').textContent=T('Tutup','Close');$q('qrX').setAttribute('aria-label',T('Tutup','Close'));
+  $q('qrSum').querySelectorAll('[data-f]').forEach(btn=>btn.onclick=()=>{F=btn.dataset.f;render();try{$q('qrSum').querySelector('[data-f="'+F+'"]').focus();}catch(_){}});
+ }
+ function key(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}}
+ function open(p){
+  try{P=p||(typeof R!=='undefined'&&R&&R.pl)||(G.players&&G.players[0]);}catch(_){P=null;}
+  F='all';prevFocus=document.activeElement;render();$q('qrev').classList.remove('hidden');
+  document.addEventListener('keydown',key,true);setTimeout(()=>{try{$q('qrX').focus();}catch(_){}},30);
+ }
+ function close(){$q('qrev').classList.add('hidden');document.removeEventListener('keydown',key,true);try{prevFocus&&prevFocus.focus&&prevFocus.focus();}catch(_){}}
+ $q('qrX').onclick=close;$q('qrClose').onclick=close;
+ $q('qrev').addEventListener('click',e=>{if(e.target.id==='qrev')close();});
+ return{record,open,close,isOpen:()=>!$q('qrev').classList.contains('hidden')};
 })();
 </script>
 

@@ -7172,7 +7172,7 @@ function csBuild(){
  [rc,rr,rg].forEach(m=>{m.rotation.x=-Math.PI/2;m.position.y=.04;sc.add(m);});rg.position.y=.03;
  CSEL={scene:sc,cam,items,rings:[rc,rr,rg],spacing:2.3,t:0,ray:new THREE.Raycaster(),
   resize(){const a=innerWidth/innerHeight;cam.aspect=a;cam.updateProjectionMatrix();this.spacing=a<1?1.15:a<1.45?1.75:2.3;
-   const d=a<1?16:a<1.45?12.5:10.6;cam.position.set(0,2.6,d);cam.lookAt(0,a<1?.7:1.15,0);
+   const lo=a>=1&&innerHeight<520,d=a<1?11.5:lo?8.6:a<1.45?9:7.4;cam.position.set(0,a<1?2.4:2.05,d);cam.lookAt(0,a<1?.8:lo?1.5:1.05,0);
    if(sc.background&&sc.background.coverFit)coverTex(sc.background);}};
  CSEL.resize();
  return true;
@@ -7181,7 +7181,7 @@ function csUpdate(dt){
  const E=CSEL,n=E.items.length,k=Math.min(1,dt*7);
  E.items.forEach((it,i)=>{
   let d=((i-CS.sel)%n+n)%n;if(d>n/2)d-=n;
-  const tx=d*E.spacing,tz=d===0?1.0:-.1-Math.abs(d)*.7,ts=d===0?1.1:.86;
+  const tx=d*E.spacing,tz=d===0?1.0:-.1-Math.abs(d)*.7,ts=d===0?1.2:.9;
   if(it.first){it.first=false;it.x=tx;it.z=tz;it.s=.001;}
   if(it.pd!==null&&Math.abs(d-it.pd)>2){it.x=tx;it.s=.001;}
   it.pd=d;

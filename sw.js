@@ -1,5 +1,5 @@
 /* PROTECTO! service worker: rangkaian dahulu, cache sebagai sandaran luar talian. */
-const CACHE = 'protecto-v4';
+const CACHE = 'protecto-v5';
 const CORE = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

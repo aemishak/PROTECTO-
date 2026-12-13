@@ -6720,7 +6720,7 @@ const LB=(()=>{
  if(SB)tab='global';
  function sbHeaders(){const h={apikey:SB.key};if(/^eyJ/.test(SB.key))h.Authorization='Bearer '+SB.key;return h;}
  function sbRow(e){return{entry_id:e.id,name:(String(e.n||'').trim()||'Pemain').slice(0,14),hero:e.c,score:e.s|0,ending:e.e,principles:e.p|0,instruments:e.i|0,difficulty:e.d,fast:!!e.f,mode:e.m,play_seconds:(e.sec|0)>=30?Math.min(86400,e.sec|0):null,correct:e.ok|0,answered:Math.min(60,e.q|0)};}
- async function sbSend(e){const r=await fetch(SB.url+'/rest/v1/leaderboard',{method:'POST',headers:Object.assign(sbHeaders(),{'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify(sbRow(e))});if(!(r.ok||r.status===409))throw new Error('HTTP '+r.status);}
+ async function sbSend(e){const r=await fetch(SB.url+'/rest/v1/leaderboard',{signal:(window.AbortSignal&&AbortSignal.timeout)?AbortSignal.timeout(10000):undefined,method:'POST',headers:Object.assign(sbHeaders(),{'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify(sbRow(e))});if(!(r.ok||r.status===409))throw new Error('HTTP '+r.status);}
  const pend=()=>{try{const a=JSON.parse(lsGet(PKEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
  let flushing=null;
  function sbFlush(){if(!SB)return Promise.resolve();if(flushing)return flushing;flushing=(async()=>{const q=pend(),left=[];for(const e of q){try{await sbSend(e);}catch(err){left.push(e);}}if(left.length)lsSet(PKEY,JSON.stringify(left.slice(-20)));else lsDel(PKEY);})().finally(()=>{flushing=null;});return flushing;}
@@ -6730,10 +6730,10 @@ const LB=(()=>{
   try{await sbFlush();
    let u=SB.url+'/rest/v1/leaderboard?select=entry_id,name,hero,score,ending,principles,instruments,difficulty,fast,mode,created_at,play_seconds,correct,answered,points&order=points.desc.nullslast,play_seconds.asc.nullslast,created_at.asc&limit=10';
    if(filt==='fast')u+='&fast=eq.true';else if(filt==='full')u+='&fast=eq.false';
-   const r=await fetch(u,{headers:sbHeaders(),cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+   const r=await fetch(u,{signal:(window.AbortSignal&&AbortSignal.timeout)?AbortSignal.timeout(10000):undefined,headers:sbHeaders(),cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
    const j=await r.json();sbErr='';
    return (Array.isArray(j)?j:[]).map(x=>({id:x.entry_id,n:x.name,c:x.hero,s:x.score,e:x.ending,p:x.principles,i:x.instruments,d:x.difficulty,f:x.fast?1:0,m:x.mode,t:Date.parse(x.created_at)||Date.now(),sec:x.play_seconds||0,ok:x.correct||0,q:x.answered||0,pts:typeof x.points==='number'?x.points:undefined}));}
-  catch(e){sbErr=tr('Tidak dapat memuatkan papan pendahulu global (','Could not load the global leaderboard (')+(e&&e.message||e)+tr('). Semak sambungan internet.','). Check your internet connection.');return null;}
+  catch(e){const why=(e&&e.name==='TimeoutError')?tr('tamat masa','timed out'):(e&&e.message||e);sbErr=tr('Papan pendahulu global tidak dapat dihubungi buat masa ini (','The global leaderboard cannot be reached right now (')+why+tr('). Semak sambungan internet, kemudian tekan 🔄 Muat Semula. Rekod di tab 📱 Peranti Ini masih boleh dilihat.','). Check the internet connection, then press 🔄 Refresh. Records on the 📱 This Device tab are still available.');return null;}
  }
  if(SB)setTimeout(()=>{sbFlush();},3000);
  const load=()=>{try{const a=JSON.parse(lsGet(KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
@@ -7281,9 +7281,10 @@ function csStart(n){
  $('csHead').textContent=tr('Memuatkan watak…','Loading characters…');csWhoUpdate();
  $('csRows').innerHTML='';$('csPick').disabled=true;$('csPick').textContent='…';$('csDots').innerHTML='';
  $('csBack').textContent='‹ '+tr('Kembali','Back');
+ const _csT0=Date.now();
  const wait=()=>{
   if(!CS.active)return;
-  if(CHARS.some(c=>c.state===2)){
+  if(CHARS.some(c=>c.state===2)&&(!CHARS.some(c=>c.state===0||c.state===1)||Date.now()-_csT0>15000)){
    try{if(csBuild()){CS.list=CSEL.items.map(i=>i.c);CS.loading=false;csOpen(0);return;}}catch(e){console.warn('Skrin watak gagal',e);}
    csFallback();return;
   }

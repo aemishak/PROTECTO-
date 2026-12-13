@@ -6598,8 +6598,8 @@ async function worldSummary(wi){
  const W=WORLDS[wi];
  const lb=G.players.slice().sort((a,b)=>score(b)-score(a)).map((p,k)=>`<div><span class="dot" style="background:${p.color}"></span>${k===0&&G.players.length>1?'🏆 ':''}${esc(p.name)}<span class="sc">⭐ ${score(p)}</span></div>`).join('');
  openModal(`<div class="fbBox"><div style="font-size:2.4rem">🎉</div><div class="endTitle" style="font-size:1.5rem">${W.name} ${tr('Ditamatkan!','Completed!')}</div><div class="lb">${lb}</div>
-  <button class="btn green" id="wsNext" style="min-width:160px">${wi<4?tr('Ke Dunia Seterusnya','To the Next World'):tr('Lihat Pengakhiran','See the Ending')}</button></div>`);
- await new Promise(res=>{$('wsNext').onclick=res;});closeModal();
+  <button class="btn green" id="wsNext" style="min-width:160px">${wi<4?tr('Ke Dunia Seterusnya','To the Next World'):tr('Lihat Pengakhiran','See the Ending')}</button><div class="wsRev">${G.players.map((p,k)=>`<button type="button" class="btn wsRevB" data-k="${k}">📝 ${tr('Semak Jawapan Dunia Ini','Review This World')}${G.players.length>1?' · '+esc(p.name):''} (${QREV.count(p,wi)})</button>`).join('')}</div></div>`);
+ await new Promise(res=>{document.querySelectorAll('.wsRevB').forEach(b=>b.onclick=()=>QREV.open(G.players[+b.dataset.k],wi));$('wsNext').onclick=res;});closeModal();
 }
 async function mainFlow(){
  while(G.world<5){
@@ -8703,6 +8703,8 @@ body.fsHide #fsDock,body.fsHide #bFs{display:none!important}
 <style id="qrevCss">
 /* ===== Semakan Jawapan (QREV) ===== */
 #esRev{background:linear-gradient(#ffe36b,#ffc21a);color:#5a3500;border-color:#fff6c8}
+.wsRev{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.wsRev .wsRevB{min-width:160px;background:linear-gradient(#ffe36b,#ffc21a)!important;color:#5a3500!important;border-color:#fff6c8!important}
 #qrev{position:fixed;inset:0;z-index:56;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:rgba(3,10,30,.78);backdrop-filter:blur(4px)}
 #qrev.hidden{display:none}
 .qr-box{width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;background:rgba(10,22,80,.96);border:3px solid var(--cy,#38d6ff);border-radius:18px;box-shadow:0 10px 34px rgba(0,0,0,.5);overflow:hidden;color:#fff}
@@ -8760,7 +8762,7 @@ window.QREV=(function(){
  const $q=id=>document.getElementById(id);
  const T=(m,e)=>{try{return typeof LANG!=='undefined'&&LANG==='en'?e:m;}catch(_){return m;}};
  const RK={good:3,ok:2,bad:1};
- let P=null,F='all',prevFocus=null;
+ let P=null,F='all',W=null,prevFocus=null;
  function needTxt(n){try{if(!n)return'';const ids=needIds(n);if(ids.length>6)return T('mana-mana perlindungan','any protection');return ids.map(k=>{try{return iname(k);}catch(_){return k;}}).join(' / ');}catch(_){return'';}}
  /* dipanggil oleh runEvent selepas setiap soalan dijawab */
  function record(pl,wi,ev,opts,o,q,fb,boss){
@@ -8781,12 +8783,13 @@ window.QREV=(function(){
    <div class="qr-why"><b>${T('Maklum balas pilihan anda','Feedback on your choice')}:</b> ${e.fb}</div>${extra}</div>`;
  }
  function render(){
-  const L=(P&&P.rev)||[],n=L.length,g=L.filter(e=>e.q==='good').length,o=L.filter(e=>e.q==='ok').length,b=n-g-o;
-  $q('qrT').innerHTML=`📝 ${T('Semakan Jawapan','Answer Review')}<small>${(P&&P.name)||''}${n?` · ${n} ${T('soalan','questions')}`:''}</small>`;
+  const L=((P&&P.rev)||[]).filter(e=>W==null||e.w===W),n=L.length,g=L.filter(e=>e.q==='good').length,o=L.filter(e=>e.q==='ok').length,b=n-g-o;
+  $q('qrT').innerHTML=`📝 ${T('Semakan Jawapan','Answer Review')}${W!=null?' · '+wName(W):''}<small>${(P&&P.name)||''}${n?` · ${n} ${T('soalan','questions')}`:''}</small>`;
   $q('qrSum').innerHTML=n?`<span class="qr-pill g">✅ ${g} ${T('terbaik','best')}</span><span class="qr-pill o">🙂 ${o} ${T('boleh tahan','not bad')}</span><span class="qr-pill b">⚠️ ${b} ${T('berisiko','risky')}</span>
    <span class="qr-f"><button type="button" data-f="all" class="${F==='all'?'on':''}">${T('Semua','All')} (${n})</button><button type="button" data-f="fix" class="${F==='fix'?'on':''}">${T('Perlu dibaiki','To improve')} (${n-g})</button></span>`:'';
   let h='';
-  if(!n)h=`<div class="qr-empty">${T('Tiada rekod jawapan untuk pemain ini.<br><small>Rekod disimpan untuk permainan baharu yang dimainkan dengan versi ini.</small>','No answers recorded for this player.<br><small>Answers are recorded for new games played with this version.</small>')}</div>`;
+  if(!n&&W!=null)h=`<div class="qr-empty">${T('Tiada soalan dijawab oleh pemain ini dalam dunia ini.','This player answered no questions in this world.')}</div>`;
+  else if(!n)h=`<div class="qr-empty">${T('Tiada rekod jawapan untuk pemain ini.<br><small>Rekod disimpan untuk permainan baharu yang dimainkan dengan versi ini.</small>','No answers recorded for this player.<br><small>Answers are recorded for new games played with this version.</small>')}</div>`;
   else{let last=-1,shown=0;
    L.forEach((e,i)=>{if(F==='fix'&&e.q==='good')return;if(e.w!==last){h+=`<div class="qr-w">${wName(e.w)}</div>`;last=e.w;}h+=card(e,i);shown++;});
    if(!shown)h=`<div class="qr-empty">🏆 ${T('Hebat! Semua jawapan anda adalah pilihan terbaik.','Great! All your answers were the best choices.')}</div>`;}
@@ -8795,7 +8798,8 @@ window.QREV=(function(){
   $q('qrSum').querySelectorAll('[data-f]').forEach(btn=>btn.onclick=()=>{F=btn.dataset.f;render();try{$q('qrSum').querySelector('[data-f="'+F+'"]').focus();}catch(_){}});
  }
  function key(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}}
- function open(p){
+ function open(p,wi){
+  W=(wi==null||isNaN(wi))?null:+wi;
   try{P=p||(typeof R!=='undefined'&&R&&R.pl)||(G.players&&G.players[0]);}catch(_){P=null;}
   F='all';prevFocus=document.activeElement;render();$q('qrev').classList.remove('hidden');
   document.addEventListener('keydown',key,true);setTimeout(()=>{try{$q('qrX').focus();}catch(_){}},30);
@@ -8803,7 +8807,7 @@ window.QREV=(function(){
  function close(){$q('qrev').classList.add('hidden');document.removeEventListener('keydown',key,true);try{prevFocus&&prevFocus.focus&&prevFocus.focus();}catch(_){}}
  $q('qrX').onclick=close;$q('qrClose').onclick=close;
  $q('qrev').addEventListener('click',e=>{if(e.target.id==='qrev')close();});
- return{record,open,close,isOpen:()=>!$q('qrev').classList.contains('hidden')};
+ return{record,open,close,count:(p,wi)=>((p&&p.rev)||[]).filter(e=>wi==null||e.w===wi).length,isOpen:()=>!$q('qrev').classList.contains('hidden')};
 })();
 </script>
 

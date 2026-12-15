@@ -5327,12 +5327,12 @@ function dMul(){return diffK()==='easy'?.8:1;}
 function bossCfg(wi){const d=diffK(),w=dW(wi);if(d==='easy')return{dur:5,gap:1.9,v:4.8};return{dur:6+w*.8,gap:Math.max(.75,1.5-.1*w),v:6+w*.8};}
 function startHearts(){return diffK()==='easy'?4:3;}
 function diffDesc(){const d=diffK();return d==='easy'?tr('Musuh dan bola bos lebih perlahan, tempoh serangan bos lebih pendek, dan anda mula dengan 4 nyawa. Sama untuk semua dunia.','Enemies and boss balls are slower, boss attacks are shorter, and you start with 4 lives. The same in every world.'):d==='med'?tr('Kelajuan musuh dan bola bos sama di setiap dunia (paras Dunia 1).','Enemy and boss ball speed is the same in every world (World 1 level).'):tr('Asal: semakin tinggi dunia, semakin laju musuh dan bola bos.','Original: the higher the world, the faster the enemies and boss balls.');}
-function diffLockHtml(){return `<span class="small" style="font-weight:800;color:#ffd23f">🔒 ${diffName()} · ${tr('Dikunci sejak Dunia 1 bermula. Mulakan permainan baharu untuk menukar tahap.','Locked since World 1 started. Start a new game to change the difficulty.')}</span>`;}
+function diffLockHtml(){return `<span class="small" style="font-weight:800;color:#ffd23f">🔒 ${diffName()} · ${tr('Dikunci sejak dunia pertama anda bermula. Mulakan permainan baharu untuk menukar tahap.','Locked since your first world started. Start a new game to change the difficulty.')}</span>`;}
 function diffSegHtml(id){return `<div class="seg diffSeg" id="${id}">${Object.keys(DIFFS).map(k=>`<button data-v="${k}" class="${k===diffK()?'on':''}">${DIFFS[k][LANG==='en'?1:0]}</button>`).join('')}</div>`;}
 function bindDiffSeg(id,after){const e=document.getElementById(id);if(!e)return;e.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.diff=b.dataset.v;lsSet('prq_set',JSON.stringify(S));e.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const dd=document.getElementById(id+'D');if(dd)dd.textContent=diffDesc();if(after)after();});}
 let LANG=S.lang==='en'?'en':'ms';
 const tr=(m,e)=>LANG==='en'?e:m;
-const G={players:[],fast:!!S.fast,nPlayers:1,world:0,state:'menu',paused:false};
+const G={players:[],fast:true,done:[],nPlayers:1,world:0,state:'menu',paused:false};
 let R=null;               // larian level semasa
 const INP={left:false,right:false,jump:false,jumpPressed:false,down:false};
 const PH={g:36,jump:14.2,speed:6.8,accel:55,decel:70,air:32,maxfall:-22,coyote:0.1,buf:0.12,stomp:10.5,airJumps:1,djPow:0.95};
@@ -5367,7 +5367,7 @@ function needLabel(n){
  const names=n.ids.map(k=>iname(k)).join(' / ');return(n.n>1?tr(`${n.n} daripada: `,`${n.n} of: `):'')+names;
 }
 function ser(p){return{idx:p.idx,name:p.name,char:p.char,cash:p.cash,sav:p.sav,inv:p.inv,prot:p.prot,risk:p.risk,coins:p.coins,owned:[...p.owned],cnt:p.cnt,log:p.log.slice(-40),hist:p.hist||[],stomps:p.stomps,flags:p.flags||{},prin:p.prin||{},tab:p.tab,playT:Math.round(p.playT||0),rev:(p.rev||[]).slice(-60)};}
-function saveGame(){if(window.NET&&NET.on)return;lsSet('prq_save_v1',JSON.stringify({fast:G.fast,world:G.world,seeds:G.seeds||{},diff:G.diffLock||null,players:G.players.map(ser)}));}
+function saveGame(){if(window.NET&&NET.on)return;lsSet('prq_save_v1',JSON.stringify({fast:true,world:G.world,done:G.done||[],seeds:G.seeds||{},diff:G.diffLock||null,players:G.players.map(ser)}));}
 function loadSave(){try{const s=JSON.parse(lsGet('prq_save_v1')||'null');if(s&&s.players&&s.players.length&&s.world>=0&&s.world<5)return s;}catch(e){}return null;}
 
 /* ============================================================
@@ -6581,16 +6581,17 @@ async function playLevel(pl,wi){
 function selectScreen(){
  return new Promise(res=>{
   G.state='select';R=null;buildScene(G.world,G.fast);CAM.snap=true;CAM.att=0;$('hud').classList.add('hidden');
-  const cards=WORLDS.map((W,i)=>`<div class="wc ${i>G.world?'lock':''} ${i===G.world?'next':''}" style="--c:${W.c}"><span class="ico">${W.ico}</span><b>${i+1}. ${W.name}</b><span>${wtxt(i,'topics')}</span><span class="sdgs">${sdgImgs(W.sdg||[],'sdgS')}</span><span class="st">${i<G.world?tr('✅ Selesai','✅ Done'):i===G.world?tr('▶ Seterusnya','▶ Next'):tr('🔒 Terkunci','🔒 Locked')}</span></div>`).join('');
+  const cards=WORLDS.map((W,i)=>`<div class="wc ${G.done.includes(i)?'lock':'pick'} ${i===G.world?'next':''}" data-w="${i}" ${G.done.includes(i)?'':'role="button" tabindex="0"'} style="--c:${W.c}"><span class="ico">${W.ico}</span><b>${i+1}. ${W.name}</b><span>${wtxt(i,'topics')}</span><span class="sdgs">${sdgImgs(W.sdg||[],'sdgS')}</span><span class="st">${G.done.includes(i)?tr('✅ Selesai','✅ Done'):i===G.world?tr('▶ Dipilih','▶ Selected'):tr('👆 Pilih','👆 Choose')}</span></div>`).join('');
   const lb=G.players.slice().sort((a,b)=>score(b)-score(a)).map(p=>`<div><span class="dot" style="background:${p.color}"></span>${esc(p.name)}<span style="opacity:.7;font-size:.8rem">🛡️ ${p.owned.size} ${tr('instrumen','instruments')}</span><span class="sc">⭐ ${score(p)}</span></div>`).join('');
-  openModal(`<div class="endTitle">${tr('🗺️ Pilih Dunia','🗺️ Choose a World')}</div><p class="small" style="margin:0 0 4px">${tr('Setiap dunia mewakili satu topik utama dalam Bab 7. Tamatkan dunia mengikut turutan.','Each world covers a main topic in Chapter 7. Complete the worlds in order.')}</p>
+  openModal(`<div class="endTitle">${tr('🗺️ Pilih Dunia','🗺️ Choose a World')}</div><p class="small" style="margin:0 0 4px">${tr('Setiap dunia mewakili satu topik utama dalam Bab 7. Klik mana-mana dunia untuk bermula; tamatkan kelima-lima dunia untuk melihat pengakhiran.','Each world covers a main topic in Chapter 7. Click any world to start; finish all five worlds to see the ending.')}</p>
    <div class="worlds">${cards}</div><div class="lb">${lb}</div>
-   <div class="diffRow"><b>🎯 ${tr('Tahap Kesukaran','Difficulty')}</b>${G.diffLock?diffLockHtml():diffSegHtml('wsDiff')+`<span class="small" id="wsDiffD">${diffDesc()}</span><span class="small" style="color:#ffd23f;font-weight:800">⚠️ ${tr('Pilih sekarang: tahap ini dikunci untuk kelima-lima dunia sebaik Dunia 1 bermula, dan mempengaruhi Mata Kedudukan di papan pendahulu.','Choose now: this level is locked for all five worlds once World 1 starts, and it affects your leaderboard Ranking Points.')}</span>`}</div>
-   <div class="row2"><button class="btn green" id="wsGo">${tr('Mula Dunia','Start World')} ${G.world+1}</button><button class="btn purple" id="wsHow">${tr('❓ Cara Bermain','❓ How to Play')}</button><button class="btn gold" id="wsIlmu">📚 ${tr('Pusat Ilmu','Learning Centre')}</button><button class="btn grey" id="wsMenu">${tr('Menu Utama','Main Menu')}</button></div>`);
+   <div class="diffRow"><b>🎯 ${tr('Tahap Kesukaran','Difficulty')}</b>${G.diffLock?diffLockHtml():diffSegHtml('wsDiff')+`<span class="small" id="wsDiffD">${diffDesc()}</span><span class="small" style="color:#ffd23f;font-weight:800">⚠️ ${tr('Pilih sekarang: tahap ini dikunci untuk kelima-lima dunia sebaik dunia pertama anda bermula, dan mempengaruhi Mata Kedudukan di papan pendahulu.','Choose now: this level is locked for all five worlds once your first world starts, and it affects your leaderboard Ranking Points.')}</span>`}</div>
+   <div class="row2"><button class="btn green" id="wsGo">${tr('Mula Dunia','Start World')} <span id="wsN">${G.world+1}</span></button><button class="btn purple" id="wsHow">${tr('❓ Cara Bermain','❓ How to Play')}</button><button class="btn gold" id="wsIlmu">📚 ${tr('Pusat Ilmu','Learning Centre')}</button><button class="btn grey" id="wsMenu">${tr('Menu Utama','Main Menu')}</button></div>`);
   $('modalCard').classList.add('wide');
   $('wsHow').onclick=()=>openHow();
   $('wsIlmu').onclick=()=>openIlmu();
   bindDiffSeg('wsDiff');
+  document.querySelectorAll('.wc.pick').forEach(c=>c.onclick=()=>{const i=+c.dataset.w;if(i===G.world)return;G.world=i;document.querySelectorAll('.wc').forEach(x=>{const on=+x.dataset.w===i;x.classList.toggle('next',on);const st=x.querySelector('.st');if(x.classList.contains('pick')&&st)st.textContent=on?tr('▶ Dipilih','▶ Selected'):tr('👆 Pilih','👆 Choose');});$('wsN').textContent=i+1;try{buildScene(i,G.fast);CAM.snap=true;}catch(_){}});
   $('wsGo').onclick=()=>{$('modalCard').classList.remove('wide');closeModal();res();};$('wsMenu').onclick=()=>location.reload();
  });
 }
@@ -6598,16 +6599,16 @@ async function worldSummary(wi){
  const W=WORLDS[wi];
  const lb=G.players.slice().sort((a,b)=>score(b)-score(a)).map((p,k)=>`<div><span class="dot" style="background:${p.color}"></span>${k===0&&G.players.length>1?'🏆 ':''}${esc(p.name)}<span class="sc">⭐ ${score(p)}</span></div>`).join('');
  openModal(`<div class="fbBox"><div style="font-size:2.4rem">🎉</div><div class="endTitle" style="font-size:1.5rem">${W.name} ${tr('Ditamatkan!','Completed!')}</div><div class="lb">${lb}</div>
-  <button class="btn green" id="wsNext" style="min-width:160px">${wi<4?tr('Ke Dunia Seterusnya','To the Next World'):tr('Lihat Pengakhiran','See the Ending')}</button><div class="wsRev">${G.players.map((p,k)=>`<button type="button" class="btn wsRevB" data-k="${k}">📝 ${tr('Semak Jawapan Dunia Ini','Review This World')}${G.players.length>1?' · '+esc(p.name):''} (${QREV.count(p,wi)})</button>`).join('')}</div></div>`);
+  <button class="btn green" id="wsNext" style="min-width:160px">${G.done.length<4?tr('Ke Dunia Seterusnya','To the Next World'):tr('Lihat Pengakhiran','See the Ending')}</button><div class="wsRev">${G.players.map((p,k)=>`<button type="button" class="btn wsRevB" data-k="${k}">📝 ${tr('Semak Jawapan Dunia Ini','Review This World')}${G.players.length>1?' · '+esc(p.name):''} (${QREV.count(p,wi)})</button>`).join('')}</div></div>`);
  await new Promise(res=>{document.querySelectorAll('.wsRevB').forEach(b=>b.onclick=()=>QREV.open(G.players[+b.dataset.k],wi));$('wsNext').onclick=res;});closeModal();
 }
 async function mainFlow(){
- while(G.world<5){
+ while(G.done.length<5){
   if(window.NET&&NET.on)NET.prepWorld();else await selectScreen();
-  for(const pl of G.players){await playLevel(pl,G.world);if(G.world===4&&!pl.doneAt)pl.doneAt=Date.now();}
+  for(const pl of G.players){await playLevel(pl,G.world);if(G.done.length===4&&!pl.doneAt)pl.doneAt=Date.now();}
   R=null;CAM.cut=null;
   await worldSummary(G.world);
-  G.world++;saveGame();
+  if(!G.done.includes(G.world))G.done.push(G.world);{const nx=[0,1,2,3,4].find(i=>!G.done.includes(i));G.world=nx===undefined?5:nx;}saveGame();
  }
  if(!(window.NET&&NET.on))lsDel('prq_save_v1');R=null;G.state='end';$('hud').classList.add('hidden');buildScene(4,false);G.finishedAt=Date.now();showEnd();
 }
@@ -7097,7 +7098,7 @@ function openSettings(tab){
  const seg=(id,o,cur)=>`<div class="seg" id="${id}">${o.map(([v,l])=>`<button data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')}</div>`;
  const tog=(id,on,l)=>`<div class="trow"><span>${l}</span><button class="tg ${on?'on':''}" id="${id}"><i></i></button></div>`;
  let h='';
- if(tab==='gen')h=`<h4>🎯 ${tr('Tahap Kesukaran','Difficulty')}</h4>${G.diffLock?`<p>${diffLockHtml()}</p>`:diffSegHtml('sgDiff')+`<p class="small" id="sgDiffD">${diffDesc()}</p>`}<h4>${tr('Umum','General')}</h4>${tog('tgFast',G.fast,tr('Mod Pantas (level lebih pendek)','Fast Mode (shorter levels)'))}<button class="btn orange" id="stDel" style="margin-top:8px">${tr('Padam simpanan permainan','Delete saved game')}</button><p class="small">${tr('Mod Pantas: level lebih pendek (kurang halangan dan satu event dilangkau setiap dunia), sesuai untuk demonstrasi di kelas. Tetapan ini disimpan.','Fast Mode: shorter levels (fewer obstacles and one event skipped per world), great for classroom demos. This setting is saved.')}</p>`;
+ if(tab==='gen')h=`<h4>🎯 ${tr('Tahap Kesukaran','Difficulty')}</h4>${G.diffLock?`<p>${diffLockHtml()}</p>`:diffSegHtml('sgDiff')+`<p class="small" id="sgDiffD">${diffDesc()}</p>`}<h4>${tr('Umum','General')}</h4><button class="btn orange" id="stDel" style="margin-top:8px">${tr('Padam simpanan permainan','Delete saved game')}</button>`;
  if(tab==='gfx')h=`<h4>${tr('Kualiti Grafik','Graphics Quality')}</h4>${seg('sgGfx',[['low',tr('Rendah','Low')],['med',tr('Sederhana','Medium')],['high',tr('Tinggi','High')]],S.gfx||'high')}<p class="small">${tr('Rendah mematikan bayang dan menurunkan resolusi: sesuai untuk telefon lama.','Low turns off shadows and lowers resolution: good for older phones.')}</p>`;
  if(tab==='aud')h=`<h4>Audio</h4>${tog('tgSnd',S.sound,tr('Kesan bunyi','Sound effects'))}${tog('tgMus',S.music!==false,tr('Muzik latar','Background music'))}<h4 style="margin-top:10px">${tr('Kelantangan muzik','Music volume')}</h4>${seg('sgMv',[['0.3',tr('Rendah','Low')],['0.6',tr('Sederhana','Medium')],['1',tr('Tinggi','High')]],String(typeof S.musicVol==='number'?S.musicVol:0.6))}<p class="small">${tr('Lagu tema dimainkan di menu dan semasa bermain; muzik chiptune tegang semasa lawan bos. Muzik bermula selepas klik atau tekan kekunci pertama.','The theme song plays in the menu and during play; tense chiptune music plays during boss fights. Music starts after your first click or key press.')}</p>`;
  if(tab==='ctl')h=`<h4>${tr('Butang Sentuh','Touch Buttons')}</h4>${seg('sgTouch',[['auto','AUTO'],['on',tr('HIDUP','ON')],['off',tr('MATI','OFF')]],S.touch)}`;
@@ -7301,7 +7302,7 @@ function csReopen(pi){
 function csFinish(){
  const names=CS.names.slice(),picks=CS.picks.slice();
  csClose();$('menu').classList.remove('nstep');$('nameChip').classList.add('hidden');$('bNameBack').classList.add('hidden');
- CHOICE=picks;G.players=names.map((n,i)=>newPlayer(i,n,picks[i]));G.world=0;beginGame();
+ CHOICE=picks;G.players=names.map((n,i)=>newPlayer(i,n,picks[i]));G.world=0;G.done=[];beginGame();
 }
 $('csPrev').onclick=()=>{if(!CS.loading)csStep(-1);};
 $('csNext').onclick=()=>{if(!CS.loading)csStep(1);};
@@ -7347,7 +7348,7 @@ $('bStart').onclick=()=>{
 };
 $('bCont').onclick=()=>{
  const sv=loadSave();if(!sv)return;
- G.fast=!!sv.fast;G.world=sv.world;G.seeds=sv.seeds||{};G.diffLock=(sv.diff&&DIFFS[sv.diff])?sv.diff:null;
+ G.fast=true;G.world=sv.world|0;G.done=Array.isArray(sv.done)?sv.done.filter(i=>i>=0&&i<5):Array.from({length:Math.min(5,sv.world|0)},(_,i)=>i);if(G.done.includes(G.world)||G.world>4){const nx=[0,1,2,3,4].find(i=>!G.done.includes(i));G.world=nx===undefined?4:nx;}G.seeds=sv.seeds||{};G.diffLock=(sv.diff&&DIFFS[sv.diff])?sv.diff:null;
  G.players=sv.players.map(d=>{const p=newPlayer(d.idx,d.name,d.char);Object.assign(p,{cash:d.cash,sav:d.sav,inv:d.inv,prot:d.prot,risk:d.risk,coins:d.coins||0,cnt:d.cnt||p.cnt,log:d.log||[],hist:d.hist||[],stomps:d.stomps||0,flags:d.flags||{},prin:d.prin||{},tab:d.tab||p.tab,playT:d.playT||0,rev:d.rev||[]});p.owned=new Set((d.owned||[]).map(k=>k==='pencen'?'anuiti':k));return p;});
  beginGame();
 };
@@ -7532,7 +7533,7 @@ function hideWait(){const d=$('netwait');if(d)d.remove();}
 function startOnline(){
  const me=NET.roster.find(p=>p.id===NET.id)||{slot:NET.slot,name:NET.name,char:NET.char};
  NET.ui=null;closeModal();NET.on=true;NET.go={};NET.rp={};
- G.players=[newPlayer(me.slot,me.name,me.char)];G.world=0;G.fast=false;
+ G.players=[newPlayer(me.slot,me.name,me.char)];G.world=0;G.done=[];G.fast=true;
  $('menu').classList.add('hidden');
  beginGame();
 }
@@ -8813,6 +8814,12 @@ window.QREV=(function(){
 </script>
 
 <style id="landQ">
+/* Pilih dunia bebas + Mod Pantas sentiasa hidup */
+#bFast{display:none!important}
+.wc.pick{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.wc.pick:hover,.wc.pick:focus-visible{transform:translateY(-4px);outline:none;box-shadow:0 0 14px rgba(255,255,255,.45)}
+.wc.pick.next:hover{box-shadow:0 0 18px rgba(255,210,63,.65)}
+
 /* ===== Telefon melintang (tinggi skrin rendah): soalan & maklum balas muat satu skrin tanpa scroll ===== */
 @media (orientation:landscape) and (max-height:500px){
  #modal{padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px))}
